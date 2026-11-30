@@ -99,23 +99,23 @@ export function status(p: Pessoa): Status {
   // outro número dessa pessoa é confiável — ela não recebe lead pelo rodízio,
   // não tem carteira aqui e o gerente não consegue cobrar nada dela.
   if (p.cadastro === "sem_cadastro")
-    return { nivel: "trav", rotulo: "Travado", porque: "Trabalha na sua equipe no C2S e não tem login no Comandra.",
+    return { nivel: "trav", rotulo: "Travado", porque: "Trabalha na sua equipe no plantão e não tem login no Comandra.",
       regra: ["Bateu ponto hoje", "Sem cadastro aqui"], acao: "Criar login", chave: "semcad" };
 
   if (p.cadastro === "outra_equipe")
     return { nivel: "trav", rotulo: "Travado",
-      porque: `Já é da sua equipe no C2S, mas aqui ainda consta ${p.gerenteAtual ? "com " + p.gerenteAtual : "com outro gerente"}.`,
+      porque: `Já é da sua equipe no plantão, mas aqui ainda consta ${p.gerenteAtual ? "com " + p.gerenteAtual : "com outro gerente"}.`,
       regra: ["Bateu ponto hoje na sua equipe", "Cadastro em outra equipe aqui",
               "Não entra no seu rodízio"], acao: "Trazer para a equipe", chave: "outraeq" };
 
   if (p.cadastro === "desativado")
-    return { nivel: "trav", rotulo: "Travado", porque: "Voltou a bater ponto no C2S e o cadastro aqui está desativado.",
+    return { nivel: "trav", rotulo: "Travado", porque: "Voltou a bater ponto no plantão e o cadastro aqui está desativado.",
       regra: ["Bateu ponto hoje", "Cadastro desativado aqui", "Não recebe lead"],
       acao: "Reativar cadastro", chave: "desativado" };
 
   if (!p.profileId)
-    return { nivel: "trav", rotulo: "Travado", porque: "Bate ponto no C2S e não tem login no Comandra.",
-      regra: ["Aparece no C2S", "Sem cadastro aqui"], acao: "Criar login", chave: "semcad" };
+    return { nivel: "trav", rotulo: "Travado", porque: "Bate ponto no plantão e não tem login no Comandra.",
+      regra: ["Aparece no plantão", "Sem cadastro aqui"], acao: "Criar login", chave: "semcad" };
 
   if (p.ponto && !p.recebeLead)
     return { nivel: "trav", rotulo: "Travado", porque: "Veio trabalhar e não está recebendo lead.",
@@ -130,7 +130,7 @@ export function status(p: Pessoa): Status {
 
   if (p.ponto && p.perdidos > 0)
     return { nivel: "warn", rotulo: "Atenção", porque: "Estava no plantão e deixou lead expirar sem atender.",
-      regra: ["Bateu ponto hoje", `${p.perdidos} lead${p.perdidos > 1 ? "s" : ""} expirou no C2S`],
+      regra: ["Bateu ponto hoje", `${p.perdidos} lead${p.perdidos > 1 ? "s" : ""} expirou no plantão`],
       acao: "Cobrar agora", chave: "perdeu" };
 
   if (!p.ponto && p.carteira >= 15 && horas(p.ultimoAcesso) > 72)

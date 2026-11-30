@@ -1965,7 +1965,7 @@ export const JS = `
         "Leads na Etapa 2: Esperando 1ª resposta (174 parados)",
         "Leads na Etapa 3: Visita no Stand (85)",
         "Leads na Etapa 4: Pastas Caixa em Análise (32)",
-        "Leads na Etapa 5: Vendas Confirmadas Junix (12)"
+        "Leads na Etapa 5: Vendas Confirmadas (12)"
       ];
       var t=document.getElementById('funnel-stage-title'); if(t) t.innerText = titulos[stageNum] || "Leads da Etapa";
       var tb=document.getElementById('table-main-leads'); if(tb) tb.scrollIntoView({behavior:'smooth',block:'start'});

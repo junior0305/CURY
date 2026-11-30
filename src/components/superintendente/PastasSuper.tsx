@@ -37,7 +37,7 @@ export default function PastasSuper({
   const [filtroGerente, setFiltroGerente] = useState<string>("todos");
   const [somenteTravadas, setSomenteTravadas] = useState(false);
 
-  // 1. Buscar todas as pastas brutas do Junix
+  // 1. Buscar todas as pastas brutas do sistema de vendas
   const { data: pastasRaw = [], isLoading } = useQuery({
     queryKey: ["junix-pastas-raw"],
     staleTime: 5 * 60_000,
@@ -171,7 +171,7 @@ O que falta para destravar essa pasta na Caixa ainda hoje? Dá um toque no corre
   if (isLoading) {
     return (
       <div className="dir-card" style={{ padding: 30, textAlign: "center", color: "#64748B" }}>
-        Lendo as pastas do Junix da sua equipe…
+        Lendo as pastas do sistema de vendas da sua equipe…
       </div>
     );
   }
@@ -221,7 +221,7 @@ O que falta para destravar essa pasta na Caixa ainda hoje? Dá um toque no corre
             <div style={{ fontSize: 24, fontWeight: 800, color: "#0F172A", marginTop: 4, fontFamily: '"JetBrains Mono", monospace' }}>
               {resumo.vivas}
             </div>
-            <div style={{ fontSize: 11, color: "#64748B" }}>de {resumo.total} no Junix</div>
+            <div style={{ fontSize: 11, color: "#64748B" }}>de {resumo.total} no sistema de vendas</div>
           </div>
 
           <div style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: 8, padding: 12 }}>
@@ -317,7 +317,7 @@ O que falta para destravar essa pasta na Caixa ainda hoje? Dá um toque no corre
               <tr style={{ background: "#F1F5F9", borderBottom: "2px solid #E2E8F0", color: "#475569" }}>
                 <th style={{ padding: "10px 12px" }}>Cliente</th>
                 <th style={{ padding: "10px 12px" }}>Empreendimento</th>
-                <th style={{ padding: "10px 12px" }}>Etapa Caixa / Junix</th>
+                <th style={{ padding: "10px 12px" }}>Etapa Caixa</th>
                 <th style={{ padding: "10px 12px" }}>Gerente</th>
                 <th style={{ padding: "10px 12px" }}>Corretor</th>
                 <th style={{ padding: "10px 12px", textAlign: "center" }}>Dias Parada</th>

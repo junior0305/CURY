@@ -224,7 +224,7 @@ export default function TempoReal({ managerId }: { managerId: string | undefined
       <FunilOrigem managerId={managerId} gerenteCuryId={data.gerenteCuryId} />
 
       <Sec title={`Plantão — check-in (Contact2Sale · ${diasCheckin} dias)`}
-        tag={<span className="dim">C2S</span>}
+        tag={<span className="dim">Plantão</span>}
         sub="Quem do seu time bateu ponto no plantão e em qual estande, vindo do Contact2Sale.">
         {!checkins?.length ? (
           <Blank title={`Ninguém do time bateu ponto nos últimos ${diasCheckin} dias.`}>

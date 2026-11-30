@@ -282,11 +282,11 @@ export default function Anuncios() {
               <div className={`an-cn${visitasReais > capi.visitas * 2 ? " falta" : ""}`}>
                 <b className="mono">{capi.visitas}</b>
                 <span>visitas avisadas{visitasReais > capi.visitas * 2
-                  ? ` — mas foram ${visitasReais} no C2S` : ""}</span></div>
+                  ? ` — mas foram ${visitasReais} no plantão` : ""}</span></div>
               <div className={`an-cn${vendasReais > capi.compras * 2 ? " falta" : ""}`}>
                 <b className="mono">{capi.compras}</b>
                 <span>compras avisadas{vendasReais > capi.compras * 2
-                  ? ` — mas foram ${vendasReais} vendas no Junix` : ""}</span></div>
+                  ? ` — mas foram ${vendasReais} vendas no sistema de vendas` : ""}</span></div>
             </div>
           </div>
         </Sec>

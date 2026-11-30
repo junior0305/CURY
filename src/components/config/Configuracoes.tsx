@@ -1,6 +1,6 @@
 // Configurações do líder: o que ele ajusta uma vez e esquece, fora do menu do dia a dia.
 //
-// Seções: Avisos e cobranças (Régua da Equipe), Equipe (cadastrar, desligar, ligar nomes do C2S),
+// Seções: Avisos e cobranças (Régua da Equipe), Equipe (cadastrar, desligar, ligar nomes do plantão),
 // Meu WhatsApp (chip do líder: a mensagem assinada por ele só sai se estiver conectado) e
 // Facebook e leads (Integrações). Gerente em /manager/config; super e diretor na aba do /super.
 
@@ -42,8 +42,8 @@ const SECOES: { k: Secao; label: string; sub: string }[] = [
   { k: "whatsapp", label: "Meu WhatsApp", sub: "O chip que envia as suas mensagens" },
   { k: "facebook", label: "Facebook e leads", sub: "Páginas, formulários e quem recebe" },
   { k: "discador", label: "Discador", sub: "Ramais, linhas e licenças (só admin)" },
-  { k: "fontes", label: "Fontes de dados", sub: "C2S, Junix, Salesforce" },
-  { k: "empresa", label: "Dados da empresa", sub: "Nome, diretoria no C2S, apelidos" },
+  { k: "fontes", label: "Fontes de dados", sub: "Plantão, vendas e pastas" },
+  { k: "empresa", label: "Dados da empresa", sub: "Nome, diretoria no plantão, apelidos" },
 ];
 
 const sb = supabase as any;

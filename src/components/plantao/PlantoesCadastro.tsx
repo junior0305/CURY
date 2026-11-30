@@ -1,6 +1,6 @@
 // Plantões da equipe (06/11): onde o corretor pode fazer check-in. O gerente cadastra de pé no plantão
 // ("Estou aqui agora" grava o ponto exato) ou acerta o pino de um que já existe; aprova ou recusa o plantão
-// que um corretor digitou. Corretor nunca cria plantão sozinho. Econ veio do C2S e a planoego do site da Plano&Plano.
+// que um corretor digitou. Corretor nunca cria plantão sozinho. Econ veio do plantão e a planoego do site da Plano&Plano.
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";

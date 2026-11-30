@@ -574,10 +574,10 @@ export default function Leads() {
                   </div>
                 </div>
 
-                {/* Origem: Plantão C2S */}
+                {/* Origem: Plantão */}
                 <div className="leads-origem-card" onClick={() => d.origem.app > 0 && setOrigAberta("app")}>
                   <div className="leads-origem-card-top">
-                    <span className="leads-origem-title">Plantão C2S</span>
+                    <span className="leads-origem-title">Plantão</span>
                     <span className="leads-kpi-badge blue">Estande Cury</span>
                   </div>
                   <div className="leads-origem-num">{d.origem.app}</div>
@@ -685,13 +685,13 @@ export default function Leads() {
                     </b>
                   </div>
                   <div style={{ background: "var(--cv-surface-subtle)", padding: "12px 14px", borderRadius: "8px" }}>
-                    <span style={{ fontSize: "11.5px", color: "var(--cv-text-muted)" }}>Visitas Registradas (C2S)</span>
+                    <span style={{ fontSize: "11.5px", color: "var(--cv-text-muted)" }}>Visitas Registradas</span>
                     <b className="mono" style={{ display: "block", fontSize: "20px", fontWeight: 800, color: "var(--cv-blue)", marginTop: "2px" }}>
                       {d.resultado.visitas}
                     </b>
                   </div>
                   <div style={{ background: "var(--cv-surface-subtle)", padding: "12px 14px", borderRadius: "8px" }}>
-                    <span style={{ fontSize: "11.5px", color: "var(--cv-text-muted)" }}>Vendas Confirmadas (Junix)</span>
+                    <span style={{ fontSize: "11.5px", color: "var(--cv-text-muted)" }}>Vendas Confirmadas</span>
                     <b className="mono" style={{ display: "block", fontSize: "20px", fontWeight: 800, color: "var(--cv-green)", marginTop: "2px" }}>
                       {d.resultado.vendas}
                     </b>
@@ -1000,7 +1000,7 @@ export default function Leads() {
             titulo={
               {
                 anuncio: "Leads de Anúncio Pago",
-                app: "Atendidos no Plantão (C2S)",
+                app: "Atendidos no Plantão",
                 disparo: "Leads de Disparos WhatsApp",
                 proprio: "Leads Próprios e Repescagem",
               }[origAberta]

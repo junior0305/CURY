@@ -4,8 +4,8 @@
  * grade de 3 colunas, tabelas com data-bars, mini-gráfico semanal, rosca e barras por equipe.
  * CSS do mockup embutido e escopado sob `.biv1` (paleta própria, look dark self-contido).
  * Cartões do topo (fontes da Econ):
- *   · Vendas → junix_vendas (Junix/ImobFlow)   · Pastas → junix_pastas (pipeline de propostas do Junix)
- *   · Check-in no plantão → c2s_plantao   · Visitas de cliente no estande → c2s_checkins (C2S)
+ *   · Vendas → junix_vendas (Junix/ImobFlow)   · Pastas → junix_pastas (pipeline de propostas do sistema de vendas)
+ *   · Check-in no plantão → c2s_plantao   · Visitas de cliente no estande → c2s_checkins
  * Tabelas/rankings abaixo ainda via RPC bi_fechamento(p_dias, p_escopo, p_manager).
  * Telas 2/3/4 = "em breve" (falta dado de anúncios/bancário/RH).
  */
@@ -130,7 +130,7 @@ html[data-theme="dark"] .biv1{--bi-bg:#0B1220;--bi-card:#121C2C;--bi-sunk:#18243
 const nf = (n: number) => (n ?? 0).toLocaleString("pt-BR");
 // C2S grava "Gerente Fafa"/"LEITÃO", o Junix "FAFA"/"LEITAO": compara sem prefixo, acento, espaço e sufixo " BN"
 const chaveNome = (s: string) => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/\s+BN$/, "").replace(/[^A-Z0-9]/g, "");
-// mesmo gerente com dois nomes no C2S (o Jaguar aparece também como "OtavioNeto")
+// mesmo gerente com dois nomes no plantão (o Jaguar aparece também como "OtavioNeto")
 const chaveGer = (s: string) => { const k = chaveNome((s || "").replace(/^ger[eê]n(te|cia)\s+/i, "")); return empresa().apelidos_gerente[k] || k; };
 const nf1 = (n: number) => (n ?? 0).toLocaleString("pt-BR", { maximumFractionDigits: 1 });
 const moneyM = (n: number) => (n / 1e6).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "M";
@@ -187,7 +187,7 @@ export default function BiTab({ scope, managerId }: { scope: "gerente" | "super"
       return (data || []) as any[];
     },
   });
-  // Plantão, visitas (C2S) e pastas (Junix) da diretoria. O C2S traz a rede inteira no
+  // Plantão, visitas e pastas da diretoria. O C2S traz a rede inteira no
   // check-in, então filtra pela diretoria do token (a mesma que o Junix enxerga).
   const DIRETORIA_C2S = empresa().diretoria_c2s;
   const { data: op } = useQuery({
@@ -343,7 +343,7 @@ export default function BiTab({ scope, managerId }: { scope: "gerente" | "super"
           <button className={`ttb-btn${screen === 4 ? " active" : ""}`} onClick={() => setScreen(4)}>👥 TELA 4: Pessoas, Contratação & Retenção</button>
           <button className={`ttb-btn${screen === 5 ? " active" : ""}`} onClick={() => setScreen(5)}>TELA 5: Plantão — Empresa toda</button>
         </div>
-        <div className="ttb-right">Dados reais · Junix + C2S + Comandra</div>
+        <div className="ttb-right">Dados reais · vendas + plantão + Comandra</div>
       </div>
 
       {screen === 5 ? (
@@ -404,7 +404,7 @@ export default function BiTab({ scope, managerId }: { scope: "gerente" | "super"
                   <div className="gk-card purple">
                     <div className="gk-icon"></div>
                     <div className="gk-body">
-                      <div className="gk-lbl">Vendas (Junix) & VGV</div>
+                      <div className="gk-lbl">Vendas & VGV</div>
                       <div className="gk-val">{nf(vjQtd)} un · R$ {moneyM(vjVgv)}</div>
                       <div className="gk-delta">{nf(vjConfirmadas)} confirmadas · {nf(vendasJunix.length - vjConfirmadas)} com pendência</div>
                     </div>
@@ -412,7 +412,7 @@ export default function BiTab({ scope, managerId }: { scope: "gerente" | "super"
                   <div className="gk-card pink">
                     <div className="gk-icon"></div>
                     <div className="gk-body">
-                      <div className="gk-lbl">Visitas no plantão (C2S)</div>
+                      <div className="gk-lbl">Visitas no plantão</div>
                       <div className="gk-val">{nf(op?.visitas ?? 0)} visitas</div>
                       <div className="gk-delta">{nf(op?.primeirasVisitas ?? 0)} primeira visita · {nf(op?.corretoresVisita ?? 0)} corretores atenderam</div>
                     </div>
@@ -420,7 +420,7 @@ export default function BiTab({ scope, managerId }: { scope: "gerente" | "super"
                   <div className="gk-card green">
                     <div className="gk-icon"></div>
                     <div className="gk-body">
-                      <div className="gk-lbl">Pastas (Junix)</div>
+                      <div className="gk-lbl">Pastas</div>
                       <div className="gk-val">{nf(op?.pastasAndamento ?? 0)} em andamento</div>
                       <div className="gk-delta">{nf(op?.pastasDocs ?? 0)} anexando docs · {nf(op?.pastasAnalise ?? 0)} em análise · {nf(op?.pastasConfirmadas ?? 0)} confirmada(s)</div>
                     </div>
@@ -437,7 +437,7 @@ export default function BiTab({ scope, managerId }: { scope: "gerente" | "super"
 
                 {/* VENDAS DO PERÍODO — JUNIX */}
                 <div className="panel-cury" style={{ marginBottom: 12 }}>
-                  <div className="p-hdr-bar"><span>Vendas do período — Junix</span><small>{nf(vjQtd)} un · R$ {moneyFull(vjVgv)} VGV</small></div>
+                  <div className="p-hdr-bar"><span>Vendas do período</span><small>{nf(vjQtd)} un · R$ {moneyFull(vjVgv)} VGV</small></div>
                   <div className="tbl-scroll">
                     <table className="h-tbl">
                       <thead><tr><th>Contrato</th><th>Corretor</th><th>Gerente</th><th>Superint.</th><th>Empreendimento</th><th>Unidade</th><th>Fase</th><th style={{ textAlign: "right" }}>VGV</th></tr></thead>
@@ -453,7 +453,7 @@ export default function BiTab({ scope, managerId }: { scope: "gerente" | "super"
                             <td><span className={/confirmada/i.test(v.fase || "") ? "up-txt" : "dn-txt"}>{v.fase || "—"}</span></td>
                             <td style={{ textAlign: "right", fontFamily: "var(--mono)" }}>R$ {moneyFull(Number(v.vgv || 0))}</td>
                           </tr>
-                        )) : <tr><td colSpan={8} style={{ textAlign: "center", color: "var(--bi-mut)", padding: 16 }}>Nenhuma venda no Junix neste período.</td></tr>}
+                        )) : <tr><td colSpan={8} style={{ textAlign: "center", color: "var(--bi-mut)", padding: 16 }}>Nenhuma venda no sistema de vendas neste período.</td></tr>}
                       </tbody>
                     </table>
                   </div>
@@ -465,7 +465,7 @@ export default function BiTab({ scope, managerId }: { scope: "gerente" | "super"
                   {/* ESQUERDA */}
                   <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                     <div className="panel-cury">
-                      <div className="p-hdr-bar"><span>🏢 Check-ins × Visitas × Vendas por Gerente</span><small>C2S + Junix</small></div>
+                      <div className="p-hdr-bar"><span>🏢 Check-ins × Visitas × Vendas por Gerente</span><small>plantão + vendas</small></div>
                       <div className="tbl-scroll">
                         <table className="h-tbl">
                           <thead><tr><th>Gerente</th><th className="r">Check-ins</th><th className="r">Visitas</th><th className="r">Vendas</th><th className="r">VGV</th></tr></thead>
@@ -513,7 +513,7 @@ export default function BiTab({ scope, managerId }: { scope: "gerente" | "super"
 
                   {/* CENTRO */}
                   <div className="panel-cury">
-                    <div className="p-hdr-bar"><span>Ranking &amp; Comparativo — {nivel === "corretor" ? `${nf(rankEcon.length)} Corretores` : `${nf(rankEcon.length)} Gerentes`}</span><small>C2S + Junix</small></div>
+                    <div className="p-hdr-bar"><span>Ranking &amp; Comparativo — {nivel === "corretor" ? `${nf(rankEcon.length)} Corretores` : `${nf(rankEcon.length)} Gerentes`}</span><small>plantão + vendas</small></div>
                     <div className="cascade-filter-bar">
                       <div className="cf-mode-tabs">
                         <div className="mode-pill-group">

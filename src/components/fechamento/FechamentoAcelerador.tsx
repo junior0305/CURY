@@ -133,7 +133,7 @@ export default function FechamentoAcelerador({ podeSubir = true, onIndisponivel 
   function pedirRevisao(nome: string, n: number) {
     const prim = (nome || "").trim().split(" ")[0];
     if (!prim) return;
-    enviarPeloMeuChip({ paraNome: prim, rotulo: nome, mensagem: `Revisão de pipeline: ${n} pastas da sua equipe estão paradas há +60 dias e inflando a meta. Dá pra revisar quais distratar ou arquivar no Junix?`, motivo: "revisão de pipeline" });
+    enviarPeloMeuChip({ paraNome: prim, rotulo: nome, mensagem: `Revisão de pipeline: ${n} pastas da sua equipe estão paradas há +60 dias e inflando a meta. Dá pra revisar quais distratar ou arquivar no sistema de vendas?`, motivo: "revisão de pipeline" });
   }
 
   const etSel = porEtapa.find((e) => e.ordem === etapaSel);
@@ -146,7 +146,7 @@ export default function FechamentoAcelerador({ podeSubir = true, onIndisponivel 
       <div className="head">
         <div>
           <h2 className="ftit">Onde as vendas estão paradas</h2>
-          <p className="fsub">O pipeline da equipe agora — datas reais do Junix (última movimentação). +60 dias vira faxina.</p>
+          <p className="fsub">O pipeline da equipe agora — datas reais do sistema de vendas (última movimentação). +60 dias vira faxina.</p>
           <p className="bc">
             <button className={dir || ger ? "" : "cur"} onClick={() => { setDir(null); setGer(null); }}>Diretoria</button>
             {dir ? <> › <button className={ger ? "" : "cur"} onClick={() => setGer(null)}>{dir}</button></> : null}
@@ -159,7 +159,7 @@ export default function FechamentoAcelerador({ podeSubir = true, onIndisponivel 
           </div>
           {podeSubir && (
             <div className="up">
-              <button onClick={() => fileRef.current?.click()} disabled={subindo}>{subindo ? "Carregando…" : "⬆ Subir Pesquisa (Junix)"}</button>
+              <button onClick={() => fileRef.current?.click()} disabled={subindo}>{subindo ? "Carregando…" : "⬆ Subir Pesquisa"}</button>
               <input ref={fileRef} type="file" accept=".csv,text/csv,text/plain" hidden onChange={(e) => subir(e.target.files?.[0])} />
               <small>{d?.ultima_carga ? `último: ${String(d.ultima_carga).split("-").reverse().join("/")}` : "nada carregado"}</small>
             </div>

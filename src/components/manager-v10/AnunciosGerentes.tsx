@@ -1,5 +1,5 @@
 // AnunciosGerentes — Tela 2 do B.I.: a conta de anúncio de cada gerente/super (Facebook) lado a lado,
-// cruzada com o que chegou no Comandra e com as vendas do Junix.
+// cruzada com o que chegou no Comandra e com as vendas do sistema de vendas.
 // Contas: RPC fb_contas_gerentes (fb_bm_tokens.owner_id, sem token). Números do Facebook: edge
 // fb-conta-gerente (lê a conta na fonte, com o token do servidor). Vem no tema .biv1 do BiTab.
 import { useState } from "react";
@@ -43,7 +43,7 @@ const nf = (n: number) => (n ?? 0).toLocaleString("pt-BR");
 const chave = (s: string) => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 const diaSP = (ms: number) => new Date(ms - 3 * 3600 * 1000).toISOString().slice(0, 10);
 
-// Vendas do Junix que são do dono da conta: gerente → coluna gerente; super → coluna superintendente.
+// Vendas confirmadas que são do dono da conta: gerente → coluna gerente; super → coluna superintendente.
 function vendasDoDono(c: Conta, vendas: Venda[]) {
   const tokens = c.nome.split(/\s+/).map(chave).filter((t) => t.length >= 3);
   const doDono = vendas.filter((v) => c.cargo === "SUPERINTENDENT"
@@ -116,7 +116,7 @@ export default function AnunciosGerentes({ diasInicial = 30 }: { diasInicial?: n
             <table className="an-tbl">
               <thead><tr>
                 <th>Gerente / conta</th><th className="r">Gasto</th><th className="r">Leads FB</th><th className="r">Leads Comandra</th>
-                <th className="r">Custo/lead</th><th className="r">Ativas</th><th className="r">Vendas (Junix)</th><th className="r">Custo/venda</th><th>Saldo</th>
+                <th className="r">Custo/lead</th><th className="r">Ativas</th><th className="r">Vendas</th><th className="r">Custo/venda</th><th>Saldo</th>
               </tr></thead>
               <tbody>
                 {linhas.flatMap(({ c, fb, v }) => {
@@ -153,7 +153,7 @@ export default function AnunciosGerentes({ diasInicial = 30 }: { diasInicial?: n
           )}
       </div>
       <p style={{ fontSize: 11, color: "var(--bi-mut)", marginTop: 6 }}>
-        Leads FB = formulário de lead (Facebook). Leads Comandra = leads que entraram na equipe do dono no período. Vendas = Junix
+        Leads FB = formulário de lead (Facebook). Leads Comandra = leads que entraram na equipe do dono no período. Vendas = confirmadas
         (para superintendente, soma a superintendência inteira — inclui as equipes dos gerentes que também têm conta).
       </p>
     </div>

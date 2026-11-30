@@ -80,7 +80,7 @@ export default function PlanoEstrategico({ raizId, meuId, mes }: { raizId: strin
 
         <div>
           <div className="dir-card" style={{ padding: 18 }}>
-            <div className="dir-h" style={{ marginBottom: 8 }}><b>Estoque para atacar</b><span>Junix · unidades disponíveis agora</span></div>
+            <div className="dir-h" style={{ marginBottom: 8 }}><b>Estoque para atacar</b><span>Unidades disponíveis agora</span></div>
             <div className="dir-barras">
               {estoque.slice(0, 12).map((e) => {
                 const temPlano = planos.some((p) => p.empreendimento === e.empreendimento);

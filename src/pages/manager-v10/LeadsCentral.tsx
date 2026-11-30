@@ -100,7 +100,7 @@ function segMatch(l: Lead, seg: string): boolean {
     case "fantasma": return semToque && !age2h;                                          // Sem contato (com dono, até 2h)
     case "vacuo": return semToque && age2h;                                              // No vácuo (com dono, +2h)
     case "semdono": return !l.broker_id;                                                 // Esperando distribuição (sem corretor)
-    case "junix": return false;                                                          // Pastas/Vendas vêm do Junix, não desta tabela
+    case "junix": return false;                                                          // Pastas/Vendas vêm do sistema de vendas, não desta tabela
     case "avanco": return !!l.last_broker_whatsapp_at;                                   // Avanço (respondeu)
     case "visita": return !!l.visit_scheduled_at;                                        // etapa Visita
     case "retorno": return !!l.visit_scheduled_at && new Date(l.visit_scheduled_at).getTime() >= Date.now();
@@ -219,7 +219,7 @@ export default function LeadsCentral() {
     filtroRef.current.page = pg;
     const slice = arr.slice((pg - 1) * perPage, pg * perPage);
     tb.innerHTML = slice.length ? slice.map((l) => rowHtml(l, nm)).join("")
-      : `<tr><td colspan="7" style="padding:28px;text-align:center;color:var(--text-dim)">${seg === "junix" ? "Pastas e Vendas vêm do Junix — veja na aba Pastas." : "Nenhum lead neste filtro."}</td></tr>`;
+      : `<tr><td colspan="7" style="padding:28px;text-align:center;color:var(--text-dim)">${seg === "junix" ? "Pastas e Vendas vêm do sistema de vendas — veja na aba Pastas." : "Nenhum lead neste filtro."}</td></tr>`;
     // rodapé "Mostrando X a Y de Z" + paginação funcional
     let infoEl: HTMLElement | null = null;
     root.querySelectorAll<HTMLElement>("span").forEach((s) => { if ((s.textContent || "").trim().startsWith("Mostrando")) infoEl = s; });
@@ -299,8 +299,8 @@ export default function LeadsCentral() {
     if (subs[0]) subs[0].innerHTML = `<span>CPL médio: <b class="mono">—</b></span>`;
     if (subs[1]) subs[1].innerHTML = `<span>⚠️ <b>${vacuo}</b> no vácuo (&gt;2h)</span>`;
     if (subs[2]) subs[2].innerHTML = `<span>${visita} agendada${visita !== 1 ? "s" : ""}</span>`;
-    if (subs[3]) subs[3].innerHTML = `<span>Previsão: <b>—</b> (Junix)</span>`;
-    if (subs[4]) subs[4].innerHTML = `<span>VGV: <b>—</b> (Junix)</span>`;
+    if (subs[3]) subs[3].innerHTML = `<span>Previsão: <b>—</b></span>`;
+    if (subs[4]) subs[4].innerHTML = `<span>VGV: <b>—</b></span>`;
 
     // PÍLULAS (ordem: todos, sem contato, vácuo, avanço, retorno)
     const pb = root.querySelectorAll<HTMLElement>(".pill-health .tab-badge");
@@ -510,7 +510,7 @@ export default function LeadsCentral() {
       setRow(rows[0], total.toLocaleString("pt-BR"), total >= pTotal, `${total >= pTotal ? "↑" : "↓"} ${Math.abs(deltaN(total, pTotal))}%`);
       setRow(rows[1], pctN(resp, total) + "%", pctN(resp, total) >= pctN(pResp, pTotal), `${pctN(resp, total) >= pctN(pResp, pTotal) ? "↑" : "↓"} ${Math.abs(pctN(resp, total) - pctN(pResp, pTotal))}pp`);
       setRow(rows[2], String(vis), vis >= pVis, `${vis >= pVis ? "↑" : "↓"} ${Math.abs(deltaN(vis, pVis))}%`);
-      setRow(rows[3], "—", null, "Junix");
+      setRow(rows[3], "—", null, "Vendas");
       const rod = tp.querySelector("p"); if (rod) rod.textContent = pctN(resp, total) < pctN(pResp, pTotal) ? "A % de resposta caiu — time atendendo pior, não lead pior." : "A % de resposta está estável ou subindo.";
     }
 
@@ -521,8 +521,8 @@ export default function LeadsCentral() {
       if (steps[0]) steps[0].textContent = total.toLocaleString("pt-BR");
       if (steps[1]) steps[1].innerHTML = `${resp} <i>${pctN(resp, total)}%</i>`;
       if (steps[2]) steps[2].innerHTML = `${vis} <i>${pctN(vis, total)}%</i>`;
-      if (steps[3]) steps[3].innerHTML = `— <i>Junix</i>`;
-      if (steps[4]) steps[4].innerHTML = `— <i>Junix</i>`;
+      if (steps[3]) steps[3].innerHTML = `— <i>Vendas</i>`;
+      if (steps[4]) steps[4].innerHTML = `— <i>Vendas</i>`;
       const fpp = fp.querySelector("p"); if (fpp) fpp.innerHTML = `O maior tombo é de <b>lead → resposta</b> (${100 - pctN(resp, total)}% não respondem). É onde o SLA de 1ª resposta mais pesa.`;
     }
 
@@ -562,7 +562,7 @@ export default function LeadsCentral() {
       if (/meta de/i.test(h) || /custo/i.test(h)) {
         if (!p.querySelector(".em-breve")) {
           const body = p.querySelector(".panel-header")?.nextElementSibling as HTMLElement | null;
-          const nota = `<div class="em-breve" style="padding:18px;color:var(--text-dim);font-size:13px;line-height:1.5">Dado real em breve — depende de vendas/pastas (Junix) e gasto de mídia (Facebook).</div>`;
+          const nota = `<div class="em-breve" style="padding:18px;color:var(--text-dim);font-size:13px;line-height:1.5">Dado real em breve — depende de vendas/pastas e gasto de mídia (Facebook).</div>`;
           if (body) body.outerHTML = nota; else p.insertAdjacentHTML("beforeend", nota);
         }
       }
@@ -685,7 +685,7 @@ export default function LeadsCentral() {
     const ymd = (iso: string, a: boolean) => new Date(new Date(iso).getTime() - 3 * 3600 * 1000 - (a ? 1000 : 0)).toISOString().slice(0, 10);
     const de = ymd(de0, false), ate = ymd(ate0, true);
     if (tb) tb.innerHTML = `<tr><td colspan="7" style="padding:16px;color:var(--text-dim)">Lendo as campanhas no Facebook (${esc(nome)})… pode levar alguns segundos.</td></tr>`;
-    if (note) note.innerHTML = `📅 Gasto, leads e CPL da Meta no período <b>${esc(nome)}</b> dos anúncios que alimentam seus formulários (inclui os direcionados por um diretor/super). <b>Só leitura</b> — pra você apontar ajustes ao dono da campanha. Visita/venda entram com Junix.`;
+    if (note) note.innerHTML = `📅 Gasto, leads e CPL da Meta no período <b>${esc(nome)}</b> dos anúncios que alimentam seus formulários (inclui os direcionados por um diretor/super). <b>Só leitura</b> — pra você apontar ajustes ao dono da campanha. Visita/venda entram com as vendas confirmadas.`;
     let lq = sb.from("leads").select("id,name,phone,fb_campaign_id,fb_form_id,campanha_nome,broker_id,created_at,status")
       .gte("created_at", de0).lt("created_at", ate0).not("status", "in", "(EXCLUDED,ABANDONED)").limit(20000);
     if (dono) lq = lq.eq("manager_id", dono);

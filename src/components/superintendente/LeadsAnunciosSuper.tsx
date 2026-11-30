@@ -270,12 +270,12 @@ export default function LeadsAnunciosSuper({
             <thead>
               <tr style={{ background: "#F1F5F9", borderBottom: "2px solid #E2E8F0", color: "#475569" }}>
                 <th style={{ padding: "10px 12px" }}>Gerente</th>
-                <th style={{ padding: "10px 12px" }}>Plantões (C2S)</th>
-                <th style={{ padding: "10px 12px" }}>Visitas (C2S)</th>
+                <th style={{ padding: "10px 12px" }}>Plantões</th>
+                <th style={{ padding: "10px 12px" }}>Visitas</th>
                 <th style={{ padding: "10px 12px" }}>Total Leads</th>
                 <th style={{ padding: "10px 12px" }}>Gasto Mídia</th>
                 <th style={{ padding: "10px 12px" }}>Sem Toque ⚠️</th>
-                <th style={{ padding: "10px 12px", textAlign: "right" }}>Vendas Junix</th>
+                <th style={{ padding: "10px 12px", textAlign: "right" }}>Vendas</th>
               </tr>
             </thead>
             <tbody>

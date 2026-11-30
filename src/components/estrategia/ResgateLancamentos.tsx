@@ -3,13 +3,13 @@
  *
  * Ciclo de cada lançamento (resgate_lancamentos): planejado → em andamento (ao distribuir) → encerrado (com feedback).
  * Fontes:
- *   · resgate_pastas — servidor /root/junix/resgate.py: toda proposta do Junix sem venda, com região e motivo;
+ *   · resgate_pastas — servidor /root/junix/resgate.py: toda proposta do sistema de vendas sem venda, com região e motivo;
  *     resgate_fones.py busca o celular na ficha do cliente, de madrugada.
  *   · leads do Comandra parados há N dias — RPC resgate_leads_parados / resgate_leads_da_regiao.
  * Distribuir: a tela escolhe os itens (escopo do super pela regra de dono das pastas, donoJunix) e a RPC
  * resgate_distribuir valida e agenda no ritmo. Quem entrega, avisa no WhatsApp e cuida do prazo é
  * /root/junix/resgate_entregar.py (de hora em hora). Placar: RPC resgate_placar. Encerrar: resgate_encerrar.
- * "Parada há mais de N dias" = sem mudança no Junix (ou sem interação no Comandra) há N dias: quem está
+ * "Parada há mais de N dias" = sem mudança no sistema de vendas (ou sem interação no Comandra) há N dias: quem está
  * negociando agora fica de fora.
  */
 import { useMemo, useState } from "react";
@@ -193,7 +193,7 @@ export default function ResgateLancamentos({ supers }: { supers: SuperDiretoria[
       </div>
 
       {/* 2 · cartões por lançamento */}
-      {!resumo ? <div className="rsg-mut">Carregando as pastas do Junix…</div> : ativos.length > 0 && (
+      {!resumo ? <div className="rsg-mut">Carregando as pastas do sistema de vendas…</div> : ativos.length > 0 && (
         <div className="rsg-grid">
           {ativos.map((l) => {
             const daRegiao = (x: Resumo) => x.regiao === l.regiao;
@@ -238,7 +238,7 @@ export default function ResgateLancamentos({ supers }: { supers: SuperDiretoria[
               </tbody>
             </table>
           </div>
-          <span className="rsg-mut">Pastas: propostas do Junix sem venda e sem mudança há mais de {diasTxt(parada)}. Leads: do Comandra, sem contato há mais de {diasTxt(parada)}, com interesse na região. "Base geral" = lead sem corretor hoje, só o diretor distribui.</span>
+          <span className="rsg-mut">Pastas: propostas do sistema de vendas sem venda e sem mudança há mais de {diasTxt(parada)}. Leads: do Comandra, sem contato há mais de {diasTxt(parada)}, com interesse na região. "Base geral" = lead sem corretor hoje, só o diretor distribui.</span>
         </div>
       )}
 
@@ -315,8 +315,8 @@ function FormLancamento({ lanc, supers, ultimo, fechar, salvo }: { lanc: Lanc | 
       {!lanc && ultimo?.proximo && <div className="rsg-licao"><b>Lição do último ({ultimo.nome}):</b> {ultimo.proximo}</div>}
       <div className="rsg-form">
         <label>Nome do lançamento<input value={v.nome} onChange={set("nome")} placeholder="Ex.: Condomínio Spin Zona Sul" /></label>
-        <label>Empreendimento no Junix (opcional)
-          <select value={v.emp} onChange={set("emp")}><option value="">Ainda não está no Junix</option>{emps.map((n) => <option key={n} value={n}>{n}</option>)}</select>
+        <label>Empreendimento no sistema de vendas (opcional)
+          <select value={v.emp} onChange={set("emp")}><option value="">Ainda não está no sistema de vendas</option>{emps.map((n) => <option key={n} value={n}>{n}</option>)}</select>
         </label>
         <label>Região<select value={v.regiao} onChange={set("regiao")}>{REGIOES.map((r) => <option key={r} value={r}>{regiaoTxt(r)}</option>)}</select></label>
         <label>Bairros que contam (opcional)<input value={v.bairros} onChange={set("bairros")} placeholder="Ex.: Lapa, Barra Funda, Perdizes" /></label>
@@ -498,7 +498,7 @@ function Distribuir({ lanc, supers, diretoria, paradaIni, fechar, salvo }: { lan
               <b>{cats.has("lead") ? fmt(contaCat("lead")) : "—"}</b></label>
           </div>
         )}
-        {totalSemCel > 0 && <div className="rsg-aviso">{fmt(totalSemCel)} pastas desta região ainda estão sem celular: o robô busca na ficha do Junix toda noite (20h às 7h). Elas entram aqui sozinhas conforme o telefone chega. Os leads parados já têm telefone e podem ser distribuídos agora.</div>}
+        {totalSemCel > 0 && <div className="rsg-aviso">{fmt(totalSemCel)} pastas desta região ainda estão sem celular: o robô busca na ficha do sistema de vendas toda noite (20h às 7h). Elas entram aqui sozinhas conforme o telefone chega. Os leads parados já têm telefone e podem ser distribuídos agora.</div>}
         <div className="rsg-chips">
           <label className="rsg-sel">Parada há mais de
             <select value={parada} onChange={(e) => setParada(Number(e.target.value))}>{[30, 60, 90, 180, 365].map((d) => <option key={d} value={d}>{diasTxt(d)}</option>)}</select>

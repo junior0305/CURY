@@ -21,7 +21,7 @@ export const ORIGENS: { k: Origem; nome: string; cor: string }[] = [
   { k: "pescado", nome: "Pescaria", cor: "#B7791F" },
   { k: "lista", nome: "Lista", cor: "#7A4FA3" },
   { k: "outro", nome: "Outros", cor: "#7B8BA3" },
-  { k: "plantao", nome: "Plantão C2S", cor: "#2A3E5C" },
+  { k: "plantao", nome: "Plantão", cor: "#2A3E5C" },
   { k: "sem", nome: "Origem não identificada", cor: "#C9D2DE" },
 ];
 /** de onde veio o lead: anúncio, disparo, pescaria ou outro (secretária, indicação, manual…) */

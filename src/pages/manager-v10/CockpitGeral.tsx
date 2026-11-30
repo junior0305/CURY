@@ -371,7 +371,7 @@ export default function CockpitGeral() {
           </article>
 
           <article className="cg-card click" onClick={() => setPainel("plantao")}>
-            <div className="cg-card-h"><span>Plantão hoje</span><span className="cg-tag azul">C2S</span></div>
+            <div className="cg-card-h"><span>Plantão hoje</span><span className="cg-tag azul">Plantão</span></div>
             <div className="cg-val"><b className="azul">{noPlantaoLista.length}</b><i>check-ins</i></div>
             <div className="cg-card-f"><span>No time</span><b>{brokers.length} corretores</b></div>
             <div className="cg-card-nota azul">Clique p/ ver quem está no stand ▾</div>
@@ -387,7 +387,7 @@ export default function CockpitGeral() {
           <article className="cg-card click" onClick={() => setPainel("visita")}>
             <div className="cg-card-h"><span>Visita</span><span className="cg-tag verde">agendada × veio</span></div>
             <div className="cg-val"><b className="verde">{agendadas.length}</b><i>agendadas</i></div>
-            <div className="cg-card-f"><span>Compareceram (C2S)</span><b className={visitaPct == null ? "" : visitaPct >= 60 ? "verde" : visitaPct >= 40 ? "ambar" : "roxo"}>{compareceu}{visitaPct != null ? ` · ${visitaPct}%` : ""}</b></div>
+            <div className="cg-card-f"><span>Compareceram</span><b className={visitaPct == null ? "" : visitaPct >= 60 ? "verde" : visitaPct >= 40 ? "ambar" : "roxo"}>{compareceu}{visitaPct != null ? ` · ${visitaPct}%` : ""}</b></div>
             <div className="cg-card-nota azul">Clique p/ ver agendadas e quem veio ▾</div>
           </article>
 
@@ -405,7 +405,7 @@ export default function CockpitGeral() {
             <div className="cg-pred-h">🧠 Projeção de fechamento do mês</div>
             <div className="cg-pred-val">{Math.max(vendasMes, Math.min(projecao, vendasMes + estPipe))} a {vendasMes + estPipe}<span> vendas</span></div>
             <div className="cg-pred-sub">{meta != null && <>Meta {meta} · </>}<b>{vendasMes} já fechada{vendasMes !== 1 ? "s" : ""}</b> + pipeline abaixo</div>
-            <div className="cg-pred-nota">Cenário a partir do funil real do Junix e C2S, não é promessa. ~{restantes} dias úteis no mês.</div>
+            <div className="cg-pred-nota">Cenário a partir do funil real do sistema de vendas e do plantão, não é promessa. ~{restantes} dias úteis no mês.</div>
           </div>
           <div className="cg-pred-fatores">
             <div className="cg-pred-tit">Como chegamos nessa conta — pipeline que ainda pode virar venda:</div>
@@ -414,7 +414,7 @@ export default function CockpitGeral() {
               <div className="cg-fator"><span>Visitas no mês</span><b className="azul">{doMes.visitas}</b><i>taxa 28% ➔ ~{estVisitas} vendas</i></div>
               <div className="cg-fator"><span>Leads na esteira</span><b className="brand">{doMes.leads}</b><i>alimentam o topo do funil</i></div>
             </div>
-            <div className="cg-pred-rod">Somando o pipeline ≈ {estPipe} venda(s) além das já fechadas. Taxas recalculadas a cada venda registrada no Junix.</div>
+            <div className="cg-pred-rod">Somando o pipeline ≈ {estPipe} venda(s) além das já fechadas. Taxas recalculadas a cada venda registrada no sistema de vendas.</div>
           </div>
         </section>
 
@@ -494,7 +494,7 @@ export default function CockpitGeral() {
           </div>
           <div className="cg-tbl">
             <div className="cg-tr cg-th">
-              <span>Corretor &amp; stand</span><span>Presença (C2S)</span><span>No sistema</span><span className="r">Leads hoje</span><span>Produção</span><span>Roleta</span><span className="r">Ações</span>
+              <span>Corretor &amp; stand</span><span>Presença</span><span>No sistema</span><span className="r">Leads hoje</span><span>Produção</span><span>Roleta</span><span className="r">Ações</span>
             </div>
             {tropaFiltrada.map((t) => (
               <div className="cg-tr" key={t.id}>
@@ -530,7 +530,7 @@ export default function CockpitGeral() {
             <header className="cg-side-h">
               <div>
                 <h3>{painel === "plantao" ? "Quem está no plantão" : painel === "online" ? "Quem está logado no CRM" : painel === "atendimento" ? "Quem está em atendimento" : painel === "fechamento" ? "Pastas em fechamento" : painel === "visita" ? "Visitas — agendadas × compareceram" : "Leads do período · só anúncio"}</h3>
-                <p>{painel === "plantao" ? "Check-in físico no stand (C2S) hoje." : painel === "online" ? "Ativos no Comandra nos últimos 15 minutos." : painel === "atendimento" ? "Cliente respondeu nas últimas 2 horas." : painel === "fechamento" ? "Laudo, Proposta e Emissão — podem virar venda em dias." : painel === "visita" ? `${agendadas.length} agendadas · ${compareceu} compareceram no C2S${visitaPct != null ? ` (${visitaPct}%)` : ""}.` : `${leadsPeriodo.length} novos · ${leadsPeriodoSemContato} sem contato.`}</p>
+                <p>{painel === "plantao" ? "Check-in físico no stand hoje." : painel === "online" ? "Ativos no Comandra nos últimos 15 minutos." : painel === "atendimento" ? "Cliente respondeu nas últimas 2 horas." : painel === "fechamento" ? "Laudo, Proposta e Emissão — podem virar venda em dias." : painel === "visita" ? `${agendadas.length} agendadas · ${compareceu} compareceram no plantão${visitaPct != null ? ` (${visitaPct}%)` : ""}.` : `${leadsPeriodo.length} novos · ${leadsPeriodoSemContato} sem contato.`}</p>
               </div>
               <button className="cg-side-x" onClick={() => setPainel(null)}>✕</button>
             </header>
@@ -548,7 +548,7 @@ export default function CockpitGeral() {
                     <span className="cg-lrow-i"><b>{l.name || "Cliente"}</b><small>{nomeBroker(l.broker_id)} · agendada {new Date(l.visit_scheduled_at).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</small></span>
                     <span className="cg-b" style={{ color: l.last_broker_whatsapp_at ? "#0D7C66" : "#C77700", background: "transparent", whiteSpace: "nowrap" }}>{l.last_broker_whatsapp_at ? "confirmada no Whats" : "sem confirmar"}</span>
                   </div>
-                )) : <p className="cg-vazio">Nenhuma visita agendada no período. (Comparecimento do C2S no topo.)</p>
+                )) : <p className="cg-vazio">Nenhuma visita agendada no período. (Comparecimento do plantão no topo.)</p>
               ) : painel === "leads" ? (
                 leadsPeriodo.length ? leadsPeriodo.map((l) => {
                   const esp = Math.round((Date.now() - new Date(l.last_lead_response_at ?? l.created_at).getTime()) / 6e4);

@@ -1,7 +1,7 @@
 // Tropa & Plantão Integrado — Modo Plantão (mockup Harmonizado V3, Junior 15/11). Fase 1 de 3.
 // War room do plantão ao vivo: dados de agora + 4 top cards + alerta de ociosidade/gargalo + tabela por corretor
-// (stand, check-in C2S, online/ociosidade, LEAD EM ANDAMENTO + tempo + SLA estourado, roleta 1 clique).
-// Dado REAL: profiles (presença/roleta) + buscarPlantao (C2S) + leads (lead em andamento, tempo, 1º contato).
+// (stand, check-in, online/ociosidade, LEAD EM ANDAMENTO + tempo + SLA estourado, roleta 1 clique).
+// Dado REAL: profiles (presença/roleta) + buscarPlantao + leads (lead em andamento, tempo, 1º contato).
 // SLA MÉDIO por corretor e WoW NÃO entram ainda (sem fonte) — ficam de fora, nada inventado.
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -275,7 +275,7 @@ export default function TropaV4() {
             <p>{modo === "plantao" ? "Plantão ao vivo: check-in, ociosidade e o lead que cada corretor está segurando agora." : modo === "contratacao" ? "Esteira de recrutamento: do formulário de contratação até virar corretor." : modo === "rendimento" ? "Onde cada corretor trava na esteira dos últimos 30 dias: plantão → lead → atendeu → visita → pasta." : "SLA real, semana a semana e risco de churn da equipe."}</p>
             <div className="tv-agora">
               <span className="tv-agora-lbl">● Dados de agora:</span>
-              <span className="tv-badge"><span className="tv-dot azul" /> <b>{noStand} no stand</b> (check-in C2S)</span>
+              <span className="tv-badge"><span className="tv-dot azul" /> <b>{noStand} no stand</b> (check-in)</span>
               <span className="tv-badge"><span className="tv-dot verde" /> <b>{online} logados</b> no CRM</span>
               <span className="tv-badge"><span className="tv-dot ambar" /> <b>{atendendo} em atendimento</b></span>
               {pedindo > 0 && <span className="tv-badge pulso"><span className="tv-dot roxo" /> <b>✋ {pedindo} pedindo roleta</b></span>}
@@ -410,7 +410,7 @@ export default function TropaV4() {
         {/* 4 top cards */}
         <section className="tv-cards">
           <article className="tv-card azul">
-            <div className="tv-card-h"><span>Presença no stand</span><span className="tv-tag">C2S</span></div>
+            <div className="tv-card-h"><span>Presença no stand</span><span className="tv-tag">Plantão</span></div>
             <div className="tv-val"><b className="azul">{noStand}</b><i>/ {tropa.length} corretores</i></div>
             <div className="tv-card-f">check-in físico confirmado hoje</div>
           </article>
@@ -474,7 +474,7 @@ export default function TropaV4() {
         <section className="tv-panel">
           <div className="tv-tbl">
             <div className="tv-tr tv-th">
-              <span>Corretor &amp; stand</span><span>Presença (C2S)</span><span>Status digital</span><span>Lead em andamento &amp; tempo</span><span>Roleta</span><span className="r">Ações</span>
+              <span>Corretor &amp; stand</span><span>Presença</span><span>Status digital</span><span>Lead em andamento &amp; tempo</span><span>Roleta</span><span className="r">Ações</span>
             </div>
             {!filtrada.length ? <div className="tv-vazio">Nenhum corretor neste filtro.</div> : filtrada.map((t) => (
               <div className={`tv-tr${t.lead?.estourado ? " alerta" : ""}`} key={t.id}>

@@ -66,7 +66,7 @@ export default function PastasDoSuper({ superId }: { superId: string }) {
       {/* ── CABEÇALHO DO COCKPIT NO PADRÃO EXECUTIVO ── */}
       <header className="cockpit-v3-header">
         <div className="cockpit-v3-title">
-          <h1>Pastas & Aprovação de Crédito (Junix)</h1>
+          <h1>Pastas & Aprovação de Crédito</h1>
           <p>
             Superintendência · Pastas dos corretores das suas equipes ·{" "}
             {todoPeriodo ? "Esteira contínua (todas as pastas em andamento)" : `Cadastradas ${p.texto}`}
@@ -112,7 +112,7 @@ export default function PastasDoSuper({ superId }: { superId: string }) {
 
       {carregando ? (
         <div style={{ padding: 40, textAlign: "center", color: "var(--cv-text-muted)" }}>
-          Lendo as pastas do Junix das suas equipes…
+          Lendo as pastas das suas equipes…
         </div>
       ) : !pastas.length ? (
         <div className="alerta-queima-caixa">
@@ -121,7 +121,7 @@ export default function PastasDoSuper({ superId }: { superId: string }) {
             <div className="alerta-queima-texto">
               <b>Nenhuma pasta vinculada a corretores das suas equipes</b>
               <p className="alerta-queima-sub">
-                Se algum corretor possui pasta ativa no Junix e não aparece aqui, confira se o nome dele no Junix está exatamente igual ao cadastro do Comandra.
+                Se algum corretor possui pasta ativa e não aparece aqui, confira se o nome dele no sistema de vendas está exatamente igual ao cadastro do Comandra.
               </p>
             </div>
           </div>

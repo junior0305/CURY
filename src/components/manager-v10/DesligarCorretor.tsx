@@ -127,7 +127,7 @@ export default function DesligarCorretor({ brokerId, onFechar, onPronto }: {
             ) : <p>A carteira está vazia — é só desligar.</p>}
 
             {pv.vendidos ? <p style={{ fontSize: 13, margin: "10px 0 0" }}>{pv.vendidos} vendido{pv.vendidos > 1 ? "s" : ""} ficam com {pv.corretor} no histórico (comissão e relatório).</p> : null}
-            {pv.pastas_junix ? <p className="tm-aviso">{pv.pastas_junix} pasta{pv.pastas_junix > 1 ? "s" : ""} no Junix em nome de {pv.corretor} — transfira no Junix; o Comandra não mexe lá.</p> : null}
+            {pv.pastas_junix ? <p className="tm-aviso">{pv.pastas_junix} pasta{pv.pastas_junix > 1 ? "s" : ""} no sistema de vendas em nome de {pv.corretor} — transfira no sistema de vendas; o Comandra não mexe lá.</p> : null}
 
             <div className="tm-modala">
               <button className="mini" onClick={onFechar}>Cancelar</button>

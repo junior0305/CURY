@@ -699,7 +699,7 @@ export default function TimeTab({ managerId }: { managerId: string | undefined }
                     <th style={{ textAlign: "right" }}>Leads</th>
                     <th style={{ textAlign: "right" }}>Visitas</th>
                     <th style={{ textAlign: "right" }}>Pastas</th>
-                    <th style={{ textAlign: "right" }}>Vendas (Junix)</th>
+                    <th style={{ textAlign: "right" }}>Vendas</th>
                     <th style={{ textAlign: "center" }}>Meta do Mês</th>
                     <th style={{ textAlign: "right" }}>Ações</th>
                   </tr>
@@ -735,14 +735,14 @@ export default function TimeTab({ managerId }: { managerId: string | undefined }
                           </div>
                         </td>
 
-                        {/* Presença: plantão no C2S nos últimos 14 dias + se está no Comandra agora */}
+                        {/* Presença: plantão no plantão nos últimos 14 dias + se está no Comandra agora */}
                         <td>
                           {(() => {
                             const pr = rendDe(p.id)?.presenca_14;
                             const foi = pr ? [...pr].filter((c) => c === "1").length : null;
                             return <div style={{ display: "grid", gap: 4 }}>
                               {pr ? <div className="tt-pres" title={`Plantão em ${foi} dos últimos 14 dias`} aria-label={`Plantão em ${foi} dos últimos 14 dias`}>
-                                {[...pr].map((c, i) => <i key={i} className={c === "1" ? "y" : ""} />)}</div> : <span className="tt-sub">sem vínculo com o C2S</span>}
+                                {[...pr].map((c, i) => <i key={i} className={c === "1" ? "y" : ""} />)}</div> : <span className="tt-sub">sem vínculo com o plantão</span>}
                               <span className="tt-sub">{pr ? `${foi} de 14 dias · ` : ""}{online ? <b style={{ color: "var(--cv-green)" }}>online</b> : quandoAcesso(p.last_seen_at)}</span>
                             </div>;
                           })()}

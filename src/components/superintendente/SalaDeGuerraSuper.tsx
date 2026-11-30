@@ -4,8 +4,8 @@
  *   1. Poder de Fogo Total: Verba Concedida da Diretoria (ex: R$ 20k) + Aporte dos Gerentes (ex: R$ 15k) + Cotas de Corretores (ex: R$ 10k) = R$ 45k.
  *   2. Dupla Meta: Meta Oficial com o Diretor (ex: 20 vendas) vs Meta Ousada da Tropa (soma dos gerentes, ex: 26 vendas).
  *   3. Placar de Metas por Gerente (edição inline chamando RPC definir_meta).
- *   4. Alocação em Lançamentos e Estoques Junix.
- *   5. Inteligência Preditiva da Superintendência (projeção com R$ 45k e visitas no C2S).
+ *   4. Alocação em Lançamentos e Estoques.
+ *   5. Inteligência Preditiva da Superintendência (projeção com R$ 45k e visitas no plantão).
  *   6. Disparo de Termo de Compromisso no WhatsApp do Gerente.
  */
 import { useState, useMemo, useEffect } from "react";
@@ -165,7 +165,7 @@ export default function SalaDeGuerraSuper({
     qc.invalidateQueries({ queryKey: ["metas-painel"] });
   };
 
-  // 3. Estoque Junix & Consolidado da equipe
+  // 3. Estoque & Consolidado da equipe
   const { data: estoque = [] } = useEstoque();
   const { data: consolidado } = useConsolidadoSuper(superId, 30);
 
@@ -209,8 +209,8 @@ Fechamos nosso plano de metas e investimentos para este mês:
 
 🎯 *Sua Meta de Vendas:* ${metaG} unidades
 💰 *Poder de Fogo da Superintendência:* ${brl(poderDeFogoTotal)} em mídia e ações de campo
-🏢 *Foco Operacional:* Lançamentos prioritários e estoques Junix
-📋 *Compromisso da Semana:* Acelerar visitas no C2S e esteira de crédito na Caixa!
+🏢 *Foco Operacional:* Lançamentos prioritários e estoques
+📋 *Compromisso da Semana:* Acelerar visitas no plantão e esteira de crédito na Caixa!
 
 Conto com a sua equipe na linha de frente. Vamos pra cima! 🚀`;
 
@@ -462,7 +462,7 @@ Conto com a sua equipe na linha de frente. Vamos pra cima! 🚀`;
           </div>
 
           <div style={{ background: "#FFFFFF", border: "1px solid #E2E8F0", borderRadius: 8, padding: 14 }}>
-            <div style={{ fontSize: 12, color: "#64748B" }}>Visitas no C2S Projetadas</div>
+            <div style={{ fontSize: 12, color: "#64748B" }}>Visitas no plantão Projetadas</div>
             <div style={{ fontSize: 22, fontWeight: 800, color: "#0F172A", marginTop: 4, fontFamily: '"JetBrains Mono", monospace' }}>
               ~{projecaoPreditiva.visitasGeradas} visitas
             </div>
@@ -483,7 +483,7 @@ Conto com a sua equipe na linha de frente. Vamos pra cima! 🚀`;
         </div>
 
         <div style={{ marginTop: 14, padding: 12, background: "#EFF6FF", border: "1px solid #BFDBFE", borderRadius: 8, fontSize: 13, color: "#1E40AF" }}>
-          <b>Diagnóstico Tático da IA:</b> Com o aporte próprio de <b>{brl(aporteGerentes + cotasCorretores)}</b> somado aos <b>{brl(verbaDiretoria)}</b> da Diretoria, sua equipe atinge capacidade para entregar <b>{projecaoPreditiva.vendasTotais} vendas</b>. Para garantir o fechamento, cobre de cada gerente uma média de <b>{Math.ceil(projecaoPreditiva.visitasGeradas / (Math.max(1, gerentes.length) * 3))} visitas semanais</b> registradas no C2S.
+          <b>Diagnóstico Tático da IA:</b> Com o aporte próprio de <b>{brl(aporteGerentes + cotasCorretores)}</b> somado aos <b>{brl(verbaDiretoria)}</b> da Diretoria, sua equipe atinge capacidade para entregar <b>{projecaoPreditiva.vendasTotais} vendas</b>. Para garantir o fechamento, cobre de cada gerente uma média de <b>{Math.ceil(projecaoPreditiva.visitasGeradas / (Math.max(1, gerentes.length) * 3))} visitas semanais</b> registradas no plantão.
         </div>
       </section>
     </div>

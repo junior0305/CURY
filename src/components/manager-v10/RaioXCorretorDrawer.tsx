@@ -70,7 +70,7 @@ export default function RaioXCorretorDrawer({ brokerId, managerId, onClose }: Ra
     },
   });
 
-  // 3. Pastas do Corretor no Junix
+  // 3. Pastas do Corretor no sistema de vendas
   const { data: pastas = [] } = useQuery({
     queryKey: ["raiox-corretor-pastas", corretor?.first_name],
     enabled: !!corretor?.first_name,

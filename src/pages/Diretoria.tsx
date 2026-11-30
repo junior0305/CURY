@@ -88,7 +88,7 @@ export default function Diretoria() {
   const [deD, setDeD] = useState(periodo.de);
   const [ateD, setAteD] = useState(periodo.ate);
   const [aberto, setAberto] = useState<Record<string, boolean>>({});
-  const [fechOff, setFechOff] = useState(false); // banco sem o motor de Fechamento (planoego): painel do Junix vira o principal
+  const [fechOff, setFechOff] = useState(false); // banco sem o motor de Fechamento (planoego): painel do sistema de vendas vira o principal
   const tog = (k: string) => setAberto((v) => ({ ...v, [k]: !v[k] }));
   const abrirPainel = (id: string) => nav(`/manager?manager=${id}`);
 
@@ -177,7 +177,7 @@ export default function Diretoria() {
           </div>
         ) : null}
 
-        {aba === "config" ? null : isLoading || !dir ? <div className="dir-card dir-vazio">Juntando C2S, Junix, Facebook e Comandra…</div> : (
+        {aba === "config" ? null : isLoading || !dir ? <div className="dir-card dir-vazio">Juntando plantão, vendas, Facebook e Comandra…</div> : (
           <>
             {aba === "hoje" && <Hoje diretorId={diretorId!} supers={supers} total={totalEmpresa} cons={cons?.linhas ?? []}
               carregandoCons={carregandoCons} plantaoHojeTotal={dir.plantaoHojeTotal} cobrancas={dir.cobrancas} pastas={dir.pastas}
@@ -198,7 +198,7 @@ export default function Diretoria() {
             {aba === "pastas" && <>
               <FechamentoAcelerador onIndisponivel={() => setFechOff(true)} />
               {fechOff ? (
-                // Sem o motor de Fechamento (planoego): o painel do Junix é o principal — mostra direto, sem acordeão.
+                // Sem o motor de Fechamento (planoego): o painel do sistema de vendas é o principal — mostra direto, sem acordeão.
                 <>
                   <PastasPainel diretorId={diretorId!} supers={supers} pastas={dir.pastas} />
                   <button className="dir-btn" style={{ alignSelf: "flex-start" }} onClick={() => tog("tabela-pastas")}>
@@ -207,7 +207,7 @@ export default function Diretoria() {
                 </>
               ) : (
                 <details className="fech-old">
-                  <summary>📂 Painel de pastas completo do Junix — pipeline, valor (R$), ataque de hoje e limpeza detalhada</summary>
+                  <summary>📂 Painel de pastas completo do sistema de vendas — pipeline, valor (R$), ataque de hoje e limpeza detalhada</summary>
                   <PastasPainel diretorId={diretorId!} supers={supers} pastas={dir.pastas} />
                   <button className="dir-btn" style={{ alignSelf: "flex-start" }} onClick={() => tog("tabela-pastas")}>
                     {aberto["tabela-pastas"] ? "▾ Esconder a árvore completa" : "▸ Árvore completa: super → gerente → corretor → cliente"}</button>
@@ -221,14 +221,14 @@ export default function Diretoria() {
         )}
         {/* Configurar: a mesma tela do gerente e do super, no nível do diretor (contas de anúncio, fontes de dados, dados da empresa) */}
         {aba === "config" ? <div className="mgr10 dir-cfg" style={{ background: "transparent", paddingBottom: 0 }}><Configuracoes nivel="diretor" donoId={null} /></div> : null}
-        <p className="dir-nota">Fontes: Junix (venda, VGV, pastas) · C2S (plantão, visita) · Facebook (anúncio) · Comandra (leads, login).</p>
+        <p className="dir-nota">Fontes: venda, VGV e pastas · plantão e visita · Facebook (anúncio) · Comandra (leads, login).</p>
       </main>
       </div>
     </div>
   );
 }
 
-/* Contrato emitido no Junix ainda não é venda (venda = "Venda Confirmada"): é a venda quase fechada,
+/* Contrato emitido no sistema de vendas ainda não é venda (venda = "Venda Confirmada"): é a venda quase fechada,
    que o diretor precisa ver e cobrar. Também chega no WhatsApp dele (/root/econ/alerta_contratos.py). */
 const titulo = (t: string | null) => (t ?? "—").replace(/\s+BN\s*$/i, "").toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
 function ContratosEmitidos({ pastas, supers }: { pastas: PastaJunix[]; supers: SuperDiretoria[] }) {
@@ -239,7 +239,7 @@ function ContratosEmitidos({ pastas, supers }: { pastas: PastaJunix[]; supers: S
     <div className="dir-card" style={{ padding: 16, marginTop: 12, borderColor: "var(--teal)" }}>
       <div className="dir-h" style={{ marginBottom: 8 }}>
         <b>Contratos emitidos aguardando virar venda ({lista.length})</b>
-        <span>venda quase fechada · só conta no placar quando o Junix confirmar a venda</span>
+        <span>venda quase fechada · só conta no placar quando a venda for confirmada</span>
       </div>
       <div className="dir-list">
         {lista.map((p) => (
@@ -385,7 +385,7 @@ function Hoje({ diretorId, supers, total, cons, carregandoCons, plantaoHojeTotal
   const ritmo = desloc === 0 ? (hoje.getDate() / diasMes) * 100 : 0;
   const somaSupers = (metas?.filhos ?? []).reduce((a, f) => a + (f.meta ?? 0), 0);
 
-  // Pipeline de pastas (Junix): mesma leitura da aba Pastas — só pasta viva, chance por etapa
+  // Pipeline de pastas: mesma leitura da aba Pastas — só pasta viva, chance por etapa
   const rp = useMemo(() => resumoPastas(lerPastas(pastas)), [pastas]);
   const projecaoPipeline = Math.round(realizado + rp.previsao);
 
@@ -395,7 +395,7 @@ function Hoje({ diretorId, supers, total, cons, carregandoCons, plantaoHojeTotal
   const online = corretores.filter((x) => x.c.online).length;
   const logados = corretores.filter((x) => x.s.logadosHoje[x.c.id]).length;
   const plantaoComLogin = corretores.filter((x) => x.c.plantao_hoje).length;
-  // super sem gerente no Comandra (plantão lido do C2S): todo mundo dele no plantão está sem login
+  // super sem gerente no Comandra (plantão lido do plantão): todo mundo dele no plantão está sem login
   const semLogin = gerentes.reduce((a, { s, g }) => a + (s.c2s ? 0 : s.plantaoSemLogin[g.id]?.length ?? 0), 0) + supers.reduce((a, s) => a + (s.c2s?.hoje ?? 0), 0);
   const nuncaEntraram = corretores.filter((x) => !x.c.ultimo_acesso).length;
 
@@ -445,7 +445,7 @@ function Hoje({ diretorId, supers, total, cons, carregandoCons, plantaoHojeTotal
             destinatarioId: s.id,
             telefone: s.phone ?? null,
             motivo: `${sl} corretores do ${g.nome} no plantão sem login`,
-            mensagem: `Fala ${s.nome}, verifiquei no Comandra que há ${sl} corretores do ${g.nome} no plantão pelo C2S hoje sem login no Comandra. Estão atendendo mas invisíveis para a distribuição. Pode acionar o ${g.nome} para cobrar o login da equipe agora?`,
+            mensagem: `Fala ${s.nome}, verifiquei no Comandra que há ${sl} corretores do ${g.nome} no plantão hoje sem login no Comandra. Estão atendendo mas invisíveis para a distribuição. Pode acionar o ${g.nome} para cobrar o login da equipe agora?`,
             decId
           })],
           ["Ver nomes", () => irPara("equipes", `s:${s.id}`)],
@@ -462,14 +462,14 @@ function Hoje({ diretorId, supers, total, cons, carregandoCons, plantaoHojeTotal
         tipo: "plantão sem visita",
         quem: `${s.nome} › ${g.nome}`,
         titulo: `${g.nome}: ${l.plantaoDias} dias de plantão e nenhuma visita registrada`,
-        porque: "Ou a visita não está sendo lançada no C2S, ou o plantão não converte.",
+        porque: "Ou a visita não está sendo lançada no plantão, ou o plantão não converte.",
         acoes: [
           [`📱 Cobrar ${s.nome}`, () => setModalCobranca({
             destinatarioNome: s.nome,
             destinatarioId: s.id,
             telefone: s.phone ?? null,
-            motivo: `${g.nome}: ${l.plantaoDias} dias de plantão e zero visitas no C2S`,
-            mensagem: `Fala ${s.nome}, a equipe do ${g.nome} acumulou ${l.plantaoDias} dias de plantão no C2S mas nenhuma visita lançada. Ou não estão cadastrando atendimento ou a conversão de plantão está travada. Como está essa cobrança?`,
+            motivo: `${g.nome}: ${l.plantaoDias} dias de plantão e zero visitas no plantão`,
+            mensagem: `Fala ${s.nome}, a equipe do ${g.nome} acumulou ${l.plantaoDias} dias de plantão no plantão mas nenhuma visita lançada. Ou não estão cadastrando atendimento ou a conversão de plantão está travada. Como está essa cobrança?`,
             decId
           })],
           [`Abrir painel do ${g.nome}`, () => abrirPainel(g.id)],
@@ -486,7 +486,7 @@ function Hoje({ diretorId, supers, total, cons, carregandoCons, plantaoHojeTotal
       cls: "c-red",
       tipo: "pasta parada",
       quem: "empresa toda",
-      titulo: `${travadas} pastas paradas há 7 dias ou mais no Junix`,
+      titulo: `${travadas} pastas paradas há 7 dias ou mais no sistema de vendas`,
       porque: "Venda quase feita que pode cair — cobre o superintendente de cada uma.",
       acoes: [["Ver pastas", () => irPara("pastas")]]
     });
@@ -510,9 +510,9 @@ function Hoje({ diretorId, supers, total, cons, carregandoCons, plantaoHojeTotal
   const funil = total ? [
     { nome: "Leads que entraram", n: leadsTot, obs: "anúncio, disparo, pescados e outros", ruim: false },
     { nome: "Sem nenhum toque do corretor", n: total.nuncaFalaram, obs: "carteira ativa que ninguém tocou — o vazamento", ruim: true },
-    { nome: "Visitas (C2S)", n: total.visitas, obs: "cliente atendido no estande", ruim: false },
-    { nome: "Pastas abertas (Junix)", n: total.pastas, obs: "agora", ruim: false },
-    { nome: "Vendas (Junix)", n: total.vendas, obs: "no período", ruim: false },
+    { nome: "Visitas", n: total.visitas, obs: "cliente atendido no estande", ruim: false },
+    { nome: "Pastas abertas", n: total.pastas, obs: "agora", ruim: false },
+    { nome: "Vendas", n: total.vendas, obs: "no período", ruim: false },
   ] : [];
   const maxF = Math.max(1, ...funil.map((f) => f.n));
 
@@ -536,11 +536,11 @@ function Hoje({ diretorId, supers, total, cons, carregandoCons, plantaoHojeTotal
             </div>
             {d?.meta ? <div className="dir-bar" style={{ marginTop: 14 }}><i style={{ width: `${pct}%` }} />{ritmo ? <em style={{ left: `${ritmo}%` }} title="onde deveria estar hoje" /> : null}</div> : null}
 
-            {/* Projeção Realista por Estoque de Pastas Junix */}
+            {/* Projeção Realista por Estoque de Pastas */}
             {desloc === 0 && d?.meta ? (
               <div className="dir-pipeline-card">
                 <div className="dir-pipeline-title">
-                  <span>📊 <b>Projeção Realista por Pipeline (Estoque Junix)</b></span>
+                  <span>📊 <b>Projeção Realista por Pipeline (Estoque de Pastas)</b></span>
                   <span className={`dir-chip ${projecaoPipeline >= d.meta ? "c-grn" : "c-red"}`}>
                     {projecaoPipeline >= d.meta ? "Estoque Sustenta a Meta" : "Estoque Insuficiente"}
                   </span>
@@ -561,7 +561,7 @@ function Hoje({ diretorId, supers, total, cons, carregandoCons, plantaoHojeTotal
                   </div>
                 </div>
                 <p className="dir-nota" style={{ marginTop: 8, marginBottom: 0 }}>
-                  Regra de 3 aritmética projeta <b>{projecao ?? "—"}</b> vendas. Das <b>{rp.total}</b> pastas no Junix, <b>{rp.vivas}</b> estão vivas ({rp.duplicadas} duplicadas, {rp.reprovadas} reprovadas e {rp.mortas} paradas há 60+ dias ficam fora da conta); com as vendas feitas, o mês fecha perto de <b>{projecaoPipeline}</b>.
+                  Regra de 3 aritmética projeta <b>{projecao ?? "—"}</b> vendas. Das <b>{rp.total}</b> pastas no sistema de vendas, <b>{rp.vivas}</b> estão vivas ({rp.duplicadas} duplicadas, {rp.reprovadas} reprovadas e {rp.mortas} paradas há 60+ dias ficam fora da conta); com as vendas feitas, o mês fecha perto de <b>{projecaoPipeline}</b>.
                   {projecaoPipeline < d.meta ? (
                     <span style={{ color: "var(--red)", fontWeight: 700, display: "block", marginTop: 3 }}>
                       ⚠️ Déficit de {d.meta - projecaoPipeline} vendas: injete novas pastas na esteira de crédito para não perder a meta.
@@ -587,7 +587,7 @@ function Hoje({ diretorId, supers, total, cons, carregandoCons, plantaoHojeTotal
             </div>
           </div>
           <div className="dir-kpis">
-            <div className="dir-card dir-kpi"><div className="dir-lbl">VGV 30d</div><span className="mono">{total ? curto(total.vgv) : "…"}</span><small>Junix</small></div>
+            <div className="dir-card dir-kpi"><div className="dir-lbl">VGV 30d</div><span className="mono">{total ? curto(total.vgv) : "…"}</span><small>Vendas</small></div>
             <div className="dir-card dir-kpi"><div className="dir-lbl">Anúncio 30d</div><span className="mono">{total ? curto(total.gasto ?? 0) : "…"}</span>
               <small>{total?.leadsFb ? `${nf(total.leadsFb)} leads · ${brl((total.gasto ?? 0) / total.leadsFb)} cada` : carregandoCons ? "carregando…" : "—"}</small></div>
             <div className="dir-card dir-kpi"><div className="dir-lbl">Custo por venda</div><span className="mono">{total?.vendas ? brl((total.gasto ?? 0) / total.vendas) : "—"}</span><small>anúncio ÷ vendas</small></div>
@@ -661,7 +661,7 @@ function Hoje({ diretorId, supers, total, cons, carregandoCons, plantaoHojeTotal
             <div className="dir-list">
               {[
                 [corretores.length, "var(--ink)", "corretores ativos no Comandra"],
-                [plantaoHojeTotal, "var(--teal)", "no plantão hoje (check-in C2S)"],
+                [plantaoHojeTotal, "var(--teal)", "no plantão hoje (check-in)"],
                 [logados, "var(--teal)", "entraram no Comandra hoje"],
                 [online, "var(--grn)", "online agora"],
                 [semLogin, semLogin ? "var(--red)" : "var(--ink-3)", "no plantão hoje sem login no Comandra"],
@@ -799,7 +799,7 @@ function Hoje({ diretorId, supers, total, cons, carregandoCons, plantaoHojeTotal
                         destinatarioId: s.id,
                         telefone: s.phone ?? null,
                         motivo: `Alinhamento de meta: ${f?.realizado ?? t.vendas}/${metaQtd} vendas · ${travadasSuper} pastas travadas`,
-                        mensagem: `Fala ${s.nome}, revisando os números de fechamento da sua superintendência: temos ${f?.realizado ?? t.vendas} vendas realizadas de uma meta de ${metaQtd || "—"} (${pctMeta ?? 0}% atingido). Temos ${travadasSuper} pastas paradas há 7d+ no Junix. Vamos focar em destravar essas pastas para puxar o VGV esta semana?`
+                        mensagem: `Fala ${s.nome}, revisando os números de fechamento da sua superintendência: temos ${f?.realizado ?? t.vendas} vendas realizadas de uma meta de ${metaQtd || "—"} (${pctMeta ?? 0}% atingido). Temos ${travadasSuper} pastas paradas há 7d+ no sistema de vendas. Vamos focar em destravar essas pastas para puxar o VGV esta semana?`
                       })}
                     >
                       📱 Cobrar Super
@@ -876,7 +876,7 @@ function Hoje({ diretorId, supers, total, cons, carregandoCons, plantaoHojeTotal
                   <div className="dir-super-kpi">
                     <small>VGV 30d</small>
                     <span className="val">{curto(t.vgv)}</span>
-                    <span style={{ fontSize: 11, color: "var(--ink-3)" }}>Junix</span>
+                    <span style={{ fontSize: 11, color: "var(--ink-3)" }}>Vendas</span>
                   </div>
 
                   <div className="dir-super-kpi">
@@ -916,7 +916,7 @@ function Hoje({ diretorId, supers, total, cons, carregandoCons, plantaoHojeTotal
                       destinatarioId: s.id,
                       telefone: s.phone ?? null,
                       motivo: `Alinhamento de meta: ${f?.realizado ?? t.vendas}/${metaQtd} vendas · ${travadasSuper} pastas travadas`,
-                      mensagem: `Fala ${s.nome}, revisando os números de fechamento da sua superintendência: temos ${f?.realizado ?? t.vendas} vendas realizadas de uma meta de ${metaQtd || "—"} (${pctMeta ?? 0}% atingido). Temos ${travadasSuper} pastas paradas há 7d+ no Junix. Vamos focar em destravar essas pastas para puxar o VGV esta semana?`
+                      mensagem: `Fala ${s.nome}, revisando os números de fechamento da sua superintendência: temos ${f?.realizado ?? t.vendas} vendas realizadas de uma meta de ${metaQtd || "—"} (${pctMeta ?? 0}% atingido). Temos ${travadasSuper} pastas paradas há 7d+ no sistema de vendas. Vamos focar em destravar essas pastas para puxar o VGV esta semana?`
                     })}
                   >
                     📱 Cobrar {s.nome} no WhatsApp
@@ -941,10 +941,10 @@ function Hoje({ diretorId, supers, total, cons, carregandoCons, plantaoHojeTotal
           ))}
         </div>
 
-        {/* Pipeline por Etapa Junix */}
+        {/* Pipeline por Etapa */}
         <div className="dir-card" style={{ padding: 18, display: "flex", flexDirection: "column", gap: 8 }}>
-          <div style={{ fontSize: 16, fontWeight: 800 }}>Pipeline de Pastas (Junix)</div>
-          <span style={{ fontSize: 12, color: "var(--ink-3)" }}>{rp.vivas} pastas vivas de {rp.total} no Junix · previsão {(Math.round(rp.previsao * 10) / 10).toLocaleString("pt-BR")} vendas no mês</span>
+          <div style={{ fontSize: 16, fontWeight: 800 }}>Pipeline de Pastas</div>
+          <span style={{ fontSize: 12, color: "var(--ink-3)" }}>{rp.vivas} pastas vivas de {rp.total} no sistema de vendas · previsão {(Math.round(rp.previsao * 10) / 10).toLocaleString("pt-BR")} vendas no mês</span>
           <div className="dir-list">
             {[
               ["Reta final (emissão, proposta, aprovada)", rp.reta.n, "var(--teal)", "50–85% de chance"],
@@ -1073,14 +1073,14 @@ function Equipes({ supers, linhasDoSuper, aberto, tog, abrirPainel, carregandoCo
               const kS = `s:${s.id}`; const ls = linhasDoSuper(s);
               return [
                 <tr key={kS} className="n0" onClick={() => tog(kS)}>
-                  <td><Seta on={!!aberto[kS]} />{s.nome} <span style={{ fontWeight: 500, color: "var(--ink-3)", fontSize: 12 }}>· {s.c2s ? `${s.c2s.gerentes.length} gerentes no C2S` : `${s.gerentes.length} gerentes`}</span></td>
+                  <td><Seta on={!!aberto[kS]} />{s.nome} <span style={{ fontWeight: 500, color: "var(--ink-3)", fontSize: 12 }}>· {s.c2s ? `${s.c2s.gerentes.length} gerentes no plantão` : `${s.gerentes.length} gerentes`}</span></td>
                   {s.c2s ? cel({ corretores: s.c2s.gerentes.reduce((a, g) => a + g.corretores30, 0), plantaoHoje: s.c2s.hoje, semLogin: s.c2s.hoje, logados: 0, online: 0 },
                     carregandoCons ? null : { ...somar(s.nome, ls), plantaoDias: s.c2s.dias })
                     : cel(somaN(s.gerentes.map((g) => numsGer(s, g))), carregandoCons ? null : somar(s.nome, ls))}
                 </tr>,
                 ...(aberto[kS] && s.c2s ? [
                   <tr key={`c2sx:${s.id}`} className="n3"><td colSpan={10} style={{ textAlign: "left" }}>
-                    Plantão lido do C2S: os corretores desta superintendência ainda não têm conta no Comandra.</td></tr>,
+                    Plantão lido do plantão: os corretores desta superintendência ainda não têm conta no Comandra.</td></tr>,
                   ...s.c2s.gerentes.map((g) => {
                     const gc = s.gerentes.find((x) => chaveGerente(x.nome) === chaveGerente(g.nome));
                     return (
@@ -1090,7 +1090,7 @@ function Equipes({ supers, linhasDoSuper, aberto, tog, abrirPainel, carregandoCo
                       <td><Z n={g.corretores30} /></td><td><Z n={g.hoje} /></td><td><Z n={g.hoje} /></td><td /><td /><td><Z n={g.dias} /></td><td /><td /><td />
                     </tr>); }),
                 ] : []),
-                // com a leitura do C2S, o gerente com conta já aparece na linha dele acima (sem repetir)
+                // com a leitura do plantão, o gerente com conta já aparece na linha dele acima (sem repetir)
                 ...(aberto[kS] ? s.gerentes.filter((g) => !s.c2s?.gerentes.some((x) => chaveGerente(x.nome) === chaveGerente(g.nome))).flatMap((g) => {
                   const kG = `g:${g.id}`; const sem = s.plantaoSemLogin[g.id] ?? [];
                   return [
@@ -1305,7 +1305,7 @@ const ETAPAS: [string, (e: string) => boolean][] = [
 const etapaDe = (e: string | null) => ETAPAS.find(([, f]) => f(e ?? ""))?.[0] ?? "Outras";
 
 function Pastas({ supers, pastas, aberto, tog }: { supers: SuperDiretoria[]; pastas: PastaJunix[]; aberto: Record<string, boolean>; tog: (k: string) => void }) {
-  // super → gerente (nome do Junix) → corretor → pastas
+  // super → gerente (nome do sistema de vendas) → corretor → pastas
   const arv = new Map<string, Map<string, Map<string, PastaJunix[]>>>();
   for (const p of pastas) {
     const { superId, gerenteId } = donoJunix(supers, p.superintendente, p.gerente);
@@ -1328,10 +1328,10 @@ function Pastas({ supers, pastas, aberto, tog }: { supers: SuperDiretoria[]; pas
   const grupos = [...supers.map((s) => ({ id: s.id, nome: s.nome })), ...(arv.has("fora") ? [{ id: "fora", nome: "Sem superintendência no Comandra" }] : [])];
   const flat = (m?: Map<string, Map<string, PastaJunix[]>>) => [...(m?.values() ?? [])].flatMap((x) => [...x.values()].flat());
 
-  if (!pastas.length) return <div className="dir-card dir-vazio">Nenhuma pasta no Junix agora.</div>;
+  if (!pastas.length) return <div className="dir-card dir-vazio">Nenhuma pasta no sistema de vendas agora.</div>;
   return (
     <div className="dir-card" style={{ padding: "18px 0 6px" }}>
-      <div className="dir-h" style={{ padding: "0 18px 10px" }}><b>Pastas abertas no Junix</b><span>{pastas.length} pastas agora · parada = 7 dias ou mais na mesma etapa · abra até o cliente</span></div>
+      <div className="dir-h" style={{ padding: "0 18px 10px" }}><b>Pastas abertas no sistema de vendas</b><span>{pastas.length} pastas agora · parada = 7 dias ou mais na mesma etapa · abra até o cliente</span></div>
       <div className="dir-tree">
         <table>
           <thead><tr><th>Equipe</th><th>Pastas</th><th>Paradas 7d+</th>{[...ETAPAS.map(([t]) => t), "Outras"].map((t) => <th key={t}>{t}</th>)}<th>Média</th></tr></thead>

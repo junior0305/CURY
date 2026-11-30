@@ -115,7 +115,7 @@ export default function CockpitGerenteV3({ managerId, quem }: CockpitGerenteV3Pr
   const [espiarLead, setEspiarLead] = useState<V10Lead | null>(null);
   const [ocupado, setOcupado] = useState<string | null>(null);
 
-  // Query de Plantão C2S ao vivo
+  // Query de Plantão ao vivo
   const { data: plantaoHoje } = useQuery({
     queryKey: ["plantao-c2s-hoje-v2", managerId],
     refetchInterval: 60_000,
@@ -182,7 +182,7 @@ export default function CockpitGerenteV3({ managerId, quem }: CockpitGerenteV3Pr
 
   const listaLeadsBase = leadsEquipe || v10?.leads || [];
 
-  // Pastas Caixa da equipe (Junix)
+  // Pastas Caixa da equipe
   const { data: pastasData } = usePastas(managerId);
 
   // Métricas diárias Cury (Visitas, Atendimentos, Checkins, Vendas)
@@ -938,7 +938,7 @@ export default function CockpitGerenteV3({ managerId, quem }: CockpitGerenteV3Pr
             <div className="urgency-item-v3 oportunidade">
               <div className="urgency-info-v3">
                 <span className="urgency-title-v3">
-                  {plantaoHoje?.nomes?.size ?? 0} Corretores no Plantão Hoje (C2S)
+                  {plantaoHoje?.nomes?.size ?? 0} Corretores no Plantão Hoje
                 </span>
                 <span className="urgency-sub-v3">
                   {corretores.filter((c) => c.plantao).length} com conta Comandra
@@ -1227,7 +1227,7 @@ export default function CockpitGerenteV3({ managerId, quem }: CockpitGerenteV3Pr
                         <b>{c.nome}</b>
                         <div className="broker-tags-v3">
                           {c.online && <span className="mini-badge-v3 online">online</span>}
-                          {c.plantao && <span className="mini-badge-v3 plantao">plantão C2S</span>}
+                          {c.plantao && <span className="mini-badge-v3 plantao">plantão</span>}
                           {/* "offline" saiu: o corretor não usa mais chip conectado, a marca não dizia nada */}
                         </div>
                       </div>
@@ -1235,7 +1235,7 @@ export default function CockpitGerenteV3({ managerId, quem }: CockpitGerenteV3Pr
                   </td>
                   <td>
                     <span style={{ fontSize: 12.5, color: c.online ? "var(--cv-green)" : "var(--cv-text-muted)", fontWeight: 600 }}>
-                      {c.online ? "Online no Comandra" : c.plantao ? "No estande C2S" : "Ausente"}
+                      {c.online ? "Online no Comandra" : c.plantao ? "No estande" : "Ausente"}
                     </span>
                   </td>
                   <td>
@@ -1334,7 +1334,7 @@ export default function CockpitGerenteV3({ managerId, quem }: CockpitGerenteV3Pr
                     <div>
                       <b>{c.nome}</b>
                       <span style={{ display: "block", fontSize: 11, color: c.online ? "var(--cv-green)" : c.plantao ? "var(--cv-blue)" : "var(--cv-text-muted)" }}>
-                        {c.online ? "Online agora" : c.plantao ? "No plantão C2S" : "Offline"} · {c.leadsAtivos} leads ativos
+                        {c.online ? "Online agora" : c.plantao ? "No plantão" : "Offline"} · {c.leadsAtivos} leads ativos
                       </span>
                     </div>
                   </div>

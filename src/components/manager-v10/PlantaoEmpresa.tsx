@@ -1,4 +1,4 @@
-// PlantaoEmpresa — check-in de plantão da EMPRESA TODA (C2S), em árvore que abre no clique.
+// PlantaoEmpresa — check-in de plantão da EMPRESA TODA, em árvore que abre no clique.
 // Dois jeitos de olhar:
 //   Hierarquia: Diretoria → Superintendência → Gerente → Corretor (+ onde cada time se concentra)
 //   Estande:    Estande → Diretoria → Gerente → Corretor (quem está apostando em qual estande)
@@ -201,7 +201,7 @@ export default function PlantaoEmpresa() {
       <div className="pe-head">
         <div>
           <h2>Plantão — Empresa toda</h2>
-          <p>Check-in no C2S · {modo === "hier" ? "clique numa diretoria para abrir superintendências, gerentes e corretores · o selo mostra o estande onde o time se concentra" : "clique num estande para ver quais diretorias, gerentes e corretores estão nele"}</p>
+          <p>Check-in no plantão · {modo === "hier" ? "clique numa diretoria para abrir superintendências, gerentes e corretores · o selo mostra o estande onde o time se concentra" : "clique num estande para ver quais diretorias, gerentes e corretores estão nele"}</p>
         </div>
         <div className="pe-ctrls">
           <div className="hc-buttons">
@@ -241,7 +241,7 @@ export default function PlantaoEmpresa() {
       </div>
       <p style={{ fontSize: 11, color: "var(--bi-mut)", marginTop: 6 }}>
         {dias > 1 ? "* corretores distintos no período; no corretor, “Nd” = dias com check-in. Média/dia = presenças ÷ dias com dado. " : ""}
-        “fila/anúncio” = roleta de anúncio que o C2S também chama de estande.
+        “fila/anúncio” = roleta de anúncio que também é chamada de estande.
       </p>
     </div>
   );

@@ -188,9 +188,9 @@ export default function PainelGeral({ superId, superNome, onAbrir, irPara }: {
         : `${pct(leadsFunil, t.leadsTot)}% do tráfego total`,
     },
     { nome: "Atendidos pelo corretor", n: t.atendidos, obs: `${pct(t.atendidos, Math.max(1, leadsFunil))}% dos leads` },
-    { nome: "Visitas comparecidas (C2S)", n: t.visitas, obs: `${nf(t.plantaoDias)} corretor-dias no plantão` },
-    { nome: "Pastas novas (Junix)", n: t.pastasNovas, obs: "cadastradas no período" },
-    { nome: "Vendas confirmadas (Junix)", n: t.vendas, obs: t.vgv ? `${curto(t.vgv)} em VGV` : "no período" },
+    { nome: "Visitas comparecidas", n: t.visitas, obs: `${nf(t.plantaoDias)} corretor-dias no plantão` },
+    { nome: "Pastas novas", n: t.pastasNovas, obs: "cadastradas no período" },
+    { nome: "Vendas confirmadas", n: t.vendas, obs: t.vgv ? `${curto(t.vgv)} em VGV` : "no período" },
   ] : [];
   const maxF = Math.max(1, ...funil.map((f) => f.n));
 
@@ -200,7 +200,7 @@ export default function PainelGeral({ superId, superNome, onAbrir, irPara }: {
       return "Gargalo no 1º Contato: Mais de 40% dos leads estão esperando o corretor chamar.";
     }
     if (t.atendidos >= 8 && (t.visitas / Math.max(1, t.atendidos)) < 0.08) {
-      return "Gargalo no Agendamento: Baixa conversão de conversa em visita presencial no C2S.";
+      return "Gargalo no Agendamento: Baixa conversão de conversa em visita presencial.";
     }
     if (t.visitas >= 5 && (t.pastasNovas / Math.max(1, t.visitas)) < 0.25) {
       return "Gargalo no Crédito: Visitas comparecidas não estão avançando para montagem de pasta na Caixa.";
@@ -318,7 +318,7 @@ export default function PainelGeral({ superId, superNome, onAbrir, irPara }: {
       <section className="hero-placar-v3">
         {/* Vendas do Mês da Superintendência */}
         <div className="kpi-card-v3 destaque">
-          <span className="kpi-title-v3">Vendas Confirmadas (Junix)</span>
+          <span className="kpi-title-v3">Vendas Confirmadas</span>
           <div className="kpi-val-v3 mono">
             <span style={{ color: "var(--cv-brand)" }}>{realizado}</span>
             <span style={{ fontSize: 18, color: "var(--cv-text-muted)", fontWeight: 500 }}>
@@ -506,7 +506,7 @@ export default function PainelGeral({ superId, superNome, onAbrir, irPara }: {
                   <th style={{ textAlign: "center" }}>Corretores</th>
                   <th className="mono" style={{ textAlign: "right" }} title="Leads de formulários Meta Ads">Anúncio</th>
                   <th className="mono" style={{ textAlign: "right" }} title="Disparos ativos de WhatsApp">Disparo</th>
-                  <th className="mono" style={{ textAlign: "right" }} title="Presença no plantão C2S">🏢 Plantão</th>
+                  <th className="mono" style={{ textAlign: "right" }} title="Presença no plantão">🏢 Plantão</th>
                   <th className="mono" style={{ textAlign: "right" }} title="Pescados e outras fontes">🌐 Outros</th>
                   <th className="mono" style={{ textAlign: "right", fontWeight: 700 }}>Total Leads</th>
                   <th style={{ textAlign: "center" }}>% Atendidos</th>

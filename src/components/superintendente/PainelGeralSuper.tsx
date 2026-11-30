@@ -30,7 +30,7 @@ export default function PainelGeralSuper({ superId, ehDiretoria, dias, setDias, 
       <header className="pg-top">
         <div>
           <h1>{ehDiretoria ? "Painel da diretoria" : "Painel geral"}</h1>
-          <p>{ehDiretoria ? "Todas as superintendências e equipes" : "Todas as suas equipes"} · {per} · C2S, Junix, Facebook e Comandra</p>
+          <p>{ehDiretoria ? "Todas as superintendências e equipes" : "Todas as suas equipes"} · {per} · plantão, vendas, Facebook e Comandra</p>
         </div>
         <div className="pg-pills">
           {PERIODOS.map(([n, r]) => <button key={n} className={dias === n ? "on" : ""} onClick={() => setDias(n)}>{r}</button>)}
@@ -49,18 +49,18 @@ export default function PainelGeralSuper({ superId, ehDiretoria, dias, setDias, 
       ) : f && f.pastasTravadas > 0 ? (
         <div className="pg-faixa amb">
           <span className="pg-tag">PASTAS PARADAS</span>
-          <div><b>{nf(f.pastasTravadas)} pasta(s) paradas há 7 dias ou mais no Junix</b>
+          <div><b>{nf(f.pastasTravadas)} pasta(s) paradas há 7 dias ou mais no sistema de vendas</b>
             <span>Venda quase feita esperando alguém. A aba Pastas mostra quais.</span></div>
         </div>
       ) : null}
 
       <div className="pg-kpis">
-        <Kpi titulo="Vendas (Junix)" valor={f ? nf(f.vendas) : "…"} sub={f ? `${vgvCurto(f.vgv)} em VGV · ${per}` : ""} tom="grn" />
-        <Kpi titulo="Visitas (C2S)" valor={f ? nf(f.visitas) : "…"} sub={f ? `${nf(f.plantaoDias)} corretor-dias no plantão` : ""} />
+        <Kpi titulo="Vendas" valor={f ? nf(f.vendas) : "…"} sub={f ? `${vgvCurto(f.vgv)} em VGV · ${per}` : ""} tom="grn" />
+        <Kpi titulo="Visitas" valor={f ? nf(f.visitas) : "…"} sub={f ? `${nf(f.plantaoDias)} corretor-dias no plantão` : ""} />
         <Kpi titulo="Plantão hoje" valor={t ? nf(t.plantao_hoje) : "…"} sub={t ? `${nf(t.corretores)} corretores · ${nf(t.online)} online agora` : ""} />
         <Kpi titulo="Leads no período" valor={t ? nf(t.leads_periodo) : "…"} sub={t ? `carteira viva ${nf(t.carteira)} · ${nf(t.em_conversa)} em conversa` : ""} />
         <Kpi titulo="Anúncio (Facebook)" valor={f ? brl(f.gasto) : "…"} sub={f ? `${nf(f.leadsFb)} leads · ${f.leadsFb ? brl(f.gasto / f.leadsFb) : "—"} cada` : ""} />
-        <Kpi titulo="Custo por venda" valor={f && f.vendas && f.gasto ? brl(f.gasto / f.vendas) : "—"} sub="gasto no Facebook ÷ vendas do Junix" />
+        <Kpi titulo="Custo por venda" valor={f && f.vendas && f.gasto ? brl(f.gasto / f.vendas) : "—"} sub="gasto no Facebook ÷ vendas do sistema de vendas" />
       </div>
 
       <MetaCascata dono={superId} />
@@ -73,7 +73,7 @@ export default function PainelGeralSuper({ superId, ehDiretoria, dias, setDias, 
       {aba === "equipes" ? (
         carregandoRoll || !roll ? <div className="pg-card"><p className="pg-vazio">Somando as equipes…</p></div> : (
           <div className="pg-card pg-tab">
-            <div className="pg-tr pg-th"><span>Gerente</span><span>Corretores</span><span>Plantão hoje</span><span>Leads</span><span>Carteira</span><span>Em conversa</span><span>Vendas (Junix)</span><span /></div>
+            <div className="pg-tr pg-th"><span>Gerente</span><span>Corretores</span><span>Plantão hoje</span><span>Leads</span><span>Carteira</span><span>Em conversa</span><span>Vendas</span><span /></div>
             {roll.gerentes.filter((g: GerenteRollup) => !/revisor/i.test(g.nome)).map((g: GerenteRollup) => {
               const exp = !!aberto[g.id];
               return (
@@ -111,7 +111,7 @@ export default function PainelGeralSuper({ superId, ehDiretoria, dias, setDias, 
             {!roll.gerentes.length ? <p className="pg-vazio pg-pad">Nenhum gerente ligado a você ainda.</p> : null}
           </div>
         )
-      ) : carregandoCons || !cons ? <div className="pg-card"><p className="pg-vazio">Juntando C2S, Junix, Facebook e Comandra…</p></div> : (
+      ) : carregandoCons || !cons ? <div className="pg-card"><p className="pg-vazio">Juntando plantão, vendas, Facebook e Comandra…</p></div> : (
         <Fontes linhas={cons.linhas} total={cons.total} onAbrir={onAbrir} />
       )}
     </div>
@@ -155,7 +155,7 @@ function Fontes({ linhas, total, onAbrir }: { linhas: LinhaConsolidado[]; total:
       <div className="pg-fontes-w">
         <table>
           <thead>
-            <tr><th /><th className="grp sep" colSpan={2}>C2S</th><th className="grp sep" colSpan={4}>Junix</th><th className="grp sep" colSpan={4}>Facebook</th><th className="grp sep" colSpan={5}>Leads no Comandra</th></tr>
+            <tr><th /><th className="grp sep" colSpan={2}>Plantão</th><th className="grp sep" colSpan={4}>Vendas</th><th className="grp sep" colSpan={4}>Facebook</th><th className="grp sep" colSpan={5}>Leads no Comandra</th></tr>
             <tr>
               <th>Gerente</th>
               <th className="sep">Plantão</th><th>Visitas</th>
@@ -177,7 +177,7 @@ function Fontes({ linhas, total, onAbrir }: { linhas: LinhaConsolidado[]; total:
           </tbody>
         </table>
       </div>
-      <small className="pg-nota">Plantão = corretor-dias com ponto no C2S. Paradas = pastas sem andamento há 7 dias ou mais. Sem toque = carteira ativa que ninguém contatou. Clique no gerente para entrar no painel dele.</small>
+      <small className="pg-nota">Plantão = corretor-dias com ponto no plantão. Paradas = pastas sem andamento há 7 dias ou mais. Sem toque = carteira ativa que ninguém contatou. Clique no gerente para entrar no painel dele.</small>
     </div>
   );
 }

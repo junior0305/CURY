@@ -1,10 +1,10 @@
 /* Funil completo da equipe — aba Resultado (B.I.) do gerente (20/10).
  * Mesmas contas do funil do Hoje (useDadosEquipe + situacaoLead). Aqui dá para abrir por canal
  * (anúncio, disparo, pescaria, outros) e por corretor. Nada estimado: por canal, visita só conta
- * quando o corretor marcou "Veio" (o plantão C2S não diz quem é o cliente) e pasta/venda pela
- * origem descoberta pelo nome do cliente no Junix.
+ * quando o corretor marcou "Veio" (o plantão não diz quem é o cliente) e pasta/venda pela
+ * origem descoberta pelo nome do cliente no sistema de vendas.
  * Substitui o FunilEquipeV3 que ficava no Time (ele misturava check-in com visita, contava todas as
- * pastas sem período, chamava de "Junix" uma venda que não vinha do Junix e estimava por canal).
+ * pastas sem período, chamava de "Junix" uma venda que não vinha do sistema de vendas e estimava por canal).
  */
 import { useMemo, useState } from "react";
 import { usePastas } from "@/hooks/usePastas";
@@ -41,7 +41,7 @@ export default function FunilCompleto({ managerId }: { managerId: string }) {
   const calc = useMemo(() => {
     const ls = leads.filter((l) => entre(diaSP(new Date(l.created_at))) && noCanal(origemDe(l)));
     const contato = ls.filter((l) => atendido(l)).length;
-    // visitas: no geral = plantão C2S (igual ao Hoje); por canal = marcadas "Veio" com a origem do lead
+    // visitas: no geral = plantão (igual ao Hoje); por canal = marcadas "Veio" com a origem do lead
     const visitas = canal === "pagos"
       ? metricas.filter((m) => entre(m.data)).reduce((s, m) => s + (m.atendimentos || 0), 0)
       : (origens?.visitas ?? []).filter((v) => entre(v.dia) && v.origem === canal).length;
@@ -101,8 +101,8 @@ export default function FunilCompleto({ managerId }: { managerId: string }) {
       </div>
       <p className="fc-nota">
         {canal === "pagos"
-          ? "Visitas = atendimentos do plantão (C2S). Pastas = cadastradas no Junix no período. Vendas = confirmadas no Junix."
-          : "Por canal: visita só conta quando o corretor marcou \"Veio\" no Comandra (o plantão C2S não diz quem é o cliente); pasta e venda pela origem do cliente, descoberta pelo nome no Junix."}
+          ? "Visitas = atendimentos do plantão. Pastas = cadastradas no período. Vendas = confirmadas."
+          : "Por canal: visita só conta quando o corretor marcou \"Veio\" no Comandra (o plantão não diz quem é o cliente); pasta e venda pela origem do cliente, descoberta pelo nome no sistema de vendas."}
       </p>
 
       <h3>Por corretor · leads pagos do período</h3>

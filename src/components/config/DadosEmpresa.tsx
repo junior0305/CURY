@@ -1,6 +1,6 @@
 // Dados da empresa (só diretor/admin): o que antes ficava escrito no código do Econ — nome que aparece nas
 // mensagens ao cliente, nome da conta comercial, a diretoria cujo plantão o C2S manda, e os apelidos de quem
-// tem nome diferente no Junix/C2S e no Comandra. Grava em system_settings.empresa pela RPC salvar_empresa.
+// tem nome diferente no sistema de vendas/C2S e no Comandra. Grava em system_settings.empresa pela RPC salvar_empresa.
 import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -38,7 +38,7 @@ export default function DadosEmpresa() {
     <div className="de-pares">
       {lista.map((p, i) => (
         <div key={i} className="de-par">
-          <input value={p.de} placeholder={ex[0]} aria-label="Nome no Junix ou C2S" onChange={(ev) => set(lista.map((x, j) => (j === i ? { ...x, de: ev.target.value } : x)))} />
+          <input value={p.de} placeholder={ex[0]} aria-label="Nome no sistema de vendas ou no plantão" onChange={(ev) => set(lista.map((x, j) => (j === i ? { ...x, de: ev.target.value } : x)))} />
           <span>→</span>
           <input value={p.para} placeholder={ex[1]} aria-label="Nome no Comandra" onChange={(ev) => set(lista.map((x, j) => (j === i ? { ...x, para: ev.target.value } : x)))} />
           <button className="de-x" onClick={() => set(lista.filter((_, j) => j !== i))} aria-label="Tirar">✕</button>
@@ -66,20 +66,20 @@ export default function DadosEmpresa() {
       </div>
 
       <div className="cfg-box de-box">
-        <h3>Plantão no C2S</h3>
-        <label className="cfg-sel">Diretoria acompanhada no C2S
+        <h3>Plantão</h3>
+        <label className="cfg-sel">Diretoria acompanhada no plantão
           <input id="de-dir" value={diretoria} onChange={(ev) => setDiretoria(ev.target.value)} placeholder="Ex.: Diretor Fulano de Tal" />
-          <small>Exatamente como aparece no C2S. O C2S manda o plantão da rede inteira; o Comandra conta só o desta diretoria.</small>
+          <small>Exatamente como aparece no plantão. O sistema de plantão manda a rede inteira; o Comandra conta só o desta diretoria.</small>
         </label>
       </div>
 
       <div className="cfg-box de-box">
         <h3>Nomes diferentes entre os sistemas</h3>
-        <p className="cfg-dica">Quando um gerente ou super aparece com outro nome no Junix ou no C2S, diga aqui quem ele é no Comandra. Assim as vendas e o plantão caem na equipe certa.</p>
+        <p className="cfg-dica">Quando um gerente ou super aparece com outro nome no sistema de vendas ou no plantão, diga aqui quem ele é no Comandra. Assim as vendas e o plantão caem na equipe certa.</p>
         <b className="de-sub">Gerentes</b>
-        {Pares({ lista: apGer, set: setApGer, ex: ["OtavioNeto (no Junix)", "Jaguar (no Comandra)"] })}
+        {Pares({ lista: apGer, set: setApGer, ex: ["OtavioNeto (no sistema de vendas)", "Jaguar (no Comandra)"] })}
         <b className="de-sub">Superintendentes</b>
-        {Pares({ lista: apSup, set: setApSup, ex: ["Snow UV (no Junix)", "Adajes (no Comandra)"] })}
+        {Pares({ lista: apSup, set: setApSup, ex: ["Snow UV (no sistema de vendas)", "Adajes (no Comandra)"] })}
       </div>
 
       <div className="cfg-box de-box">

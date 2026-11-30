@@ -203,7 +203,7 @@ const vgvCurto = (n: number) => n >= 1e6 ? `R$ ${(n / 1e6).toFixed(1).replace(".
 
 function ConsolidadoFontes({ superId, dias, onAbrir }: { superId: string | undefined; dias: number; onAbrir: (id: string) => void }) {
   const { data, isLoading, error } = useConsolidadoSuper(superId, dias);
-  if (isLoading) return <p className="sup-vazio">Juntando C2S, Junix, Facebook e Comandra…</p>;
+  if (isLoading) return <p className="sup-vazio">Juntando plantão, vendas, Facebook e Comandra…</p>;
   if (error || !data) return <p className="sup-vazio" style={{ color: "var(--red)" }}>Não consegui juntar as fontes agora.</p>;
   const t = data.total;
   const totalLeads = (x: LinhaConsolidado["leads"]) => x.anuncio + x.disparo + x.pescados + x.outros;
@@ -236,13 +236,13 @@ function ConsolidadoFontes({ superId, dias, onAbrir }: { superId: string | undef
   return (
     <>
       <div className="sup-h">Resultado das equipes <span>{per} · clique no gerente para entrar no painel dele</span></div>
-      <div className="sup-src"><em>C2S · plantão e visita</em><em>Junix · venda e pastas</em><em>Facebook · anúncio</em><em>Comandra · leads</em></div>
+      <div className="sup-src"><em>Plantão e visita</em><em>Venda e pastas</em><em>Facebook · anúncio</em><em>Comandra · leads</em></div>
       <div className="sup-kpis">
-        <div className="sup-k bom"><span>Vendas (Junix)</span><b>{nf(t.vendas)}</b><i>{vgvCurto(t.vgv)} em VGV</i></div>
-        <div className="sup-k"><span>Visitas (C2S)</span><b>{nf(t.visitas)}</b><i>{nf(t.plantaoDias)} corretor-dias no plantão</i></div>
-        <div className="sup-k"><span>Pastas (Junix)</span><b>{nf(t.pastas)}</b><i>{nf(t.pastasTravadas)} paradas há 7+ dias</i></div>
+        <div className="sup-k bom"><span>Vendas</span><b>{nf(t.vendas)}</b><i>{vgvCurto(t.vgv)} em VGV</i></div>
+        <div className="sup-k"><span>Visitas</span><b>{nf(t.visitas)}</b><i>{nf(t.plantaoDias)} corretor-dias no plantão</i></div>
+        <div className="sup-k"><span>Pastas</span><b>{nf(t.pastas)}</b><i>{nf(t.pastasTravadas)} paradas há 7+ dias</i></div>
         <div className="sup-k"><span>Anúncio (Facebook)</span><b>{brl(t.gasto)}</b><i>{nf(t.leadsFb)} leads · {cpl(t.gasto, t.leadsFb)} cada</i></div>
-        <div className="sup-k"><span>Custo por venda</span><b>{cpv(t.gasto, t.vendas)}</b><i>gasto ÷ vendas do Junix</i></div>
+        <div className="sup-k"><span>Custo por venda</span><b>{cpv(t.gasto, t.vendas)}</b><i>gasto ÷ vendas do sistema de vendas</i></div>
         <div className="sup-k"><span>Nunca contatados</span><b style={t.nuncaFalaram ? { color: "var(--red)" } : undefined}>{nf(t.nuncaFalaram)}</b><i>carteira ativa sem nenhum toque</i></div>
       </div>
       <div className="sup-tabw">
@@ -250,8 +250,8 @@ function ConsolidadoFontes({ superId, dias, onAbrir }: { superId: string | undef
           <thead>
             <tr>
               <th />
-              <th className="grp sep" colSpan={2}>C2S</th>
-              <th className="grp sep" colSpan={4}>Junix</th>
+              <th className="grp sep" colSpan={2}>Plantão</th>
+              <th className="grp sep" colSpan={4}>Vendas</th>
               <th className="grp sep" colSpan={4}>Facebook</th>
               <th className="grp sep" colSpan={5}>Leads no Comandra</th>
             </tr>
@@ -280,7 +280,7 @@ function ConsolidadoFontes({ superId, dias, onAbrir }: { superId: string | undef
 }
 
 /* TIME do superintendente: todos os gerentes abaixo dele e os corretores de cada
- * um que têm cadastro (ativos e desligados), mais quem bate ponto no plantão (C2S)
+ * um que têm cadastro (ativos e desligados), mais quem bate ponto no plantão
  * e ainda não tem login. Cadastra corretor escolhendo o gerente — o create-user
  * aceita o manager_id vindo do super (para gerente, o servidor força o dele). */
 type PessoaTime = { id: string; first_name: string | null; last_name: string | null; email: string | null;
@@ -318,7 +318,7 @@ function TimeSuper({ superId, plantaoHoje }: { superId: string | undefined; plan
       const ids = [superId!, ...gerentes.map((g) => g.id)];
       const { data: cors } = await supabase.from("profiles").select(campos)
         .in("manager_id", ids).eq("role", "BROKER").order("first_name");
-      // quem bate ponto no C2S e não tem login (metricas.py grava sem profile_id)
+      // quem bate ponto no plantão e não tem login (metricas.py grava sem profile_id)
       const { data: econ } = await supabase.from("cury_pessoas").select("cury_id,profile_id")
         .eq("escopo", "gerente").in("profile_id", gerentes.map((g) => g.id));
       const gerDeEcon = new Map(((econ ?? []) as any[]).map((e) => [e.cury_id, e.profile_id]));
@@ -366,12 +366,12 @@ function TimeSuper({ superId, plantaoHoje }: { superId: string | undefined; plan
           <i>{totalAtivos ? Math.round((totalOnlineAgora / totalAtivos) * 100) : 0}% da tropa ativa</i>
         </div>
         <div className="sup-k">
-          <span>No plantão hoje (C2S)</span>
+          <span>No plantão hoje</span>
           <b>{totalPlantaoHoje}</b>
           <i>check-in nas lojas</i>
         </div>
         <div className="sup-k"><span>Batem ponto sem login</span><b>{totalSem}</b>
-          <i>no plantão (C2S) · últimos 30 dias</i></div>
+          <i>no plantão · últimos 30 dias</i></div>
       </div>
       <div className="sup-h" style={{ display: "flex", alignItems: "center", gap: 12 }}>
         Seu time <span>toque no gerente para ver os corretores</span>
@@ -441,7 +441,7 @@ function TimeSuper({ superId, plantaoHoje }: { superId: string | undefined; plan
                     </div>
                   ))}
                   {!meus.length ? <p className="sup-vazio" style={{ padding: "10px 0" }}>Nenhum corretor cadastrado.</p> : null}
-                  {/* quem é quem no C2S/Junix deste gerente: associar ou cadastrar daqui mesmo */}
+                  {/* quem é quem no plantão/vendas deste gerente: associar ou cadastrar daqui mesmo */}
                   {b.id !== superId ? (
                     <div style={{ padding: "0 4px 6px" }}>
                       <VincularNomes managerId={b.id} gerenteFixo={{ id: b.id, nome: b.titulo }} />

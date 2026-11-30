@@ -57,7 +57,7 @@ export default function EquipesCards({ diretorId, supers, linhasDoSuper, dias, c
     },
   });
 
-  // presença dos últimos 7 dias por gerente (C2S), para o mini-gráfico
+  // presença dos últimos 7 dias por gerente, para o mini-gráfico
   const { data: sete } = useQuery({
     queryKey: ["eq-c2s-7d"],
     staleTime: 5 * 60_000,
@@ -112,7 +112,7 @@ export default function EquipesCards({ diretorId, supers, linhasDoSuper, dias, c
 
     if (c2s) inds.push({ k: "visita", nm: "Visitas", falta: "Aparecem quando os gerentes tiverem conta no Comandra." });
     else if (semPlantao) inds.push({ k: "visita", nm: "Visitas", sub: "sem plantão para comparar", val: String(visitas), r: null });
-    else if (!visitas) inds.push({ k: "visita", nm: "Visitas", sub: "nenhuma visita lançada no C2S", val: "0", ref: `ref 1 a cada ${REF.plantoesPorVisita}`, r: plantoes ? 0 : null });
+    else if (!visitas) inds.push({ k: "visita", nm: "Visitas", sub: "nenhuma visita lançada no plantão", val: "0", ref: `ref 1 a cada ${REF.plantoesPorVisita}`, r: plantoes ? 0 : null });
     else { const cada = plantoes / visitas; inds.push({ k: "visita", nm: "Visitas", sub: `${visitas} no período`, val: `1 a cada ${Math.round(cada)}`, ref: `ref 1 a cada ${REF.plantoesPorVisita} plantões`, r: REF.plantoesPorVisita / cada }); }
 
     // vendas da equipe no mês (mesmo número do destaque; inclui as que não contam no placar)
@@ -175,7 +175,7 @@ export default function EquipesCards({ diretorId, supers, linhasDoSuper, dias, c
             {placarEmp !== vendasEmp ? <span><b>{v1(placarEmp)}</b> no placar da diretoria</span> : null}</div>
         </div>
         <div><div className="dir-lbl">Presença hoje</div><div className="eqc-v">{corEmp && !semPontoHoje ? `${hojeEmp} de ${corEmp}` : "—"}</div>
-          <div className="eqc-s">{semPontoHoje ? "Ainda sem check-in hoje" : corEmp ? `${Math.round(hojeEmp / corEmp * 100)}% · ref ${REF.presenca * 100}%` : ""}{semPl.length ? ` · sem ${semPl.join(", ")} (fora do C2S)` : ""}</div></div>
+          <div className="eqc-s">{semPontoHoje ? "Ainda sem check-in hoje" : corEmp ? `${Math.round(hojeEmp / corEmp * 100)}% · ref ${REF.presenca * 100}%` : ""}{semPl.length ? ` · sem ${semPl.join(", ")} (fora do plantão)` : ""}</div></div>
         <div><div className="dir-lbl">Gargalo mais comum</div><div className="eqc-v">{topG ? GARGALO[topG[0]][0] : "—"}</div>
           <div className="eqc-s">{topG ? `${topG[1]} de ${cards.length} superintendências · ${perTxt}` : carregandoCons ? "carregando…" : ""}</div></div>
         <div><div className="dir-lbl">Atrás do ritmo</div><div className="eqc-v">{atras.length ? atras.join(", ") : comMeta.length ? "ninguém" : "—"}</div>
@@ -193,7 +193,7 @@ export default function EquipesCards({ diretorId, supers, linhasDoSuper, dias, c
                   <div className="eqc-s">{c.corretores} corretores · {c.s.c2s ? c.s.c2s.gerentes.length : c.s.gerentes.length} gerentes · {mi(c.vgv)} no placar no período</div></div>
                 <div className="eqc-chips">
                   {c.s.c2s ? <span className="dir-chip c-gray">plantão pelo nome · corretores sem conta</span> : null}
-                  {c.semPlantao ? <span className="dir-chip c-org">fora do C2S</span> : null}
+                  {c.semPlantao ? <span className="dir-chip c-org">fora do plantão</span> : null}
                 </div>
               </div>
 
@@ -231,7 +231,7 @@ export default function EquipesCards({ diretorId, supers, linhasDoSuper, dias, c
               </div>
 
               {aberto ? <div className="eqc-ger">
-                {!c.ger.length ? <div className="eqc-s" style={{ padding: "12px 0" }}>Nenhum gerente desta equipe no Comandra nem no C2S.</div> : (
+                {!c.ger.length ? <div className="eqc-s" style={{ padding: "12px 0" }}>Nenhum gerente desta equipe no Comandra nem no plantão.</div> : (
                   <div style={{ overflowX: "auto" }}><table>
                     <thead><tr><th>Gerente</th><th>Corretores</th><th>Hoje</th><th>Presença 7 dias</th><th>Plantões</th><th>Visitas</th><th>Vendas</th></tr></thead>
                     <tbody>{c.ger.map((g) => (

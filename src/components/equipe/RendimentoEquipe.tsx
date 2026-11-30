@@ -1,8 +1,8 @@
 /* Rendimento da Equipe (29/10, mockup aprovado pelo Junior: https://claude.ai/artifact/BEbxPA8Vq3qa4xwp8G95NY). Substitui o
  * "Quem está sem gerar resultado" (QuemParado). Para cada corretor, a esteira dos últimos 30 dias
- * plantão (C2S) → leads → atendeu → visita (check-in C2S ou agenda) → pasta (Junix), o ponto onde trava, o porquê numa frase
+ * plantão → leads → atendeu → visita (check-in C2S ou agenda) → pasta, o ponto onde trava, o porquê numa frase
  * e a ajuda que ele recebeu (cobranças, leads passados, filas, roleta). Dados: RPC rendimento_equipe (raiox_parados.py + leads).
- * Fica de fora: sem vínculo C2S/Junix e quem tem menos de 30 dias de casa (esses estão na Rampa de Novos).
+ * Fica de fora: sem vínculo plantão/vendas e quem tem menos de 30 dias de casa (esses estão na Rampa de Novos).
  */
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -104,7 +104,7 @@ export default function RendimentoEquipe({ donoId, onRaioX }: { donoId?: string 
         {!vis.length ? <p className="re-m" style={{ padding: "8px 18px 16px" }}>{linhas.length ? "Ninguém nesse motivo." : "Ninguém travado agora. Todo mundo com plantão, leads atendidos, visitas e pastas."}</p>
           : vis.map(({ r, a }) => {
             const tr = TRAVA[a!.m], vals = [r.plantao_dias ?? 0, r.leads, r.atendidos, r.visitas, r.pastas];
-            const sub = [`de 30 dias`, `${r.leads_anuncio} de anúncio`, r.leads ? `${Math.round((100 * r.atendidos) / r.leads)}% dos leads` : "—", "em 30 dias", "no Junix"];
+            const sub = [`de 30 dias`, `${r.leads_anuncio} de anúncio`, r.leads ? `${Math.round((100 * r.atendidos) / r.leads)}% dos leads` : "—", "em 30 dias", "no sistema de vendas"];
             const ajuda: [string, boolean][] = [
               [r.cobrancas ? `${r.cobrancas} cobrança${r.cobrancas > 1 ? "s" : ""} · última ${ha(r.cobranca_ultima)}${r.cobrancas_sem_resposta ? ` · ${r.cobrancas_sem_resposta} sem resposta` : ""}` : "nenhuma cobrança em 30 dias", !r.cobrancas || r.cobrancas_sem_resposta > 0],
               [r.passados ? `${r.passados} lead${r.passados > 1 ? "s" : ""} passado${r.passados > 1 ? "s" : ""} para ele` : "nenhum lead passado para ele", a!.m === "leads" && !r.passados],
@@ -124,7 +124,7 @@ export default function RendimentoEquipe({ donoId, onRaioX }: { donoId?: string 
                     {onRaioX ? <button type="button" onClick={() => onRaioX(r.id)}>Raio-X</button> : null}</div></div>
               </div>);
           })}
-        <div className="re-ft">{semVinc ? `${semVinc} corretor${semVinc > 1 ? "es" : ""} sem vínculo com o C2S/Junix fica${semVinc > 1 ? "m" : ""} fora (Configurar → Confirme quem é quem). ` : ""}{novos ? `${novos} com menos de 30 dias de casa estão na Rampa de Novos.` : ""}</div>
+        <div className="re-ft">{semVinc ? `${semVinc} corretor${semVinc > 1 ? "es" : ""} sem vínculo com o plantão/vendas fica${semVinc > 1 ? "m" : ""} fora (Configurar → Confirme quem é quem). ` : ""}{novos ? `${novos} com menos de 30 dias de casa estão na Rampa de Novos.` : ""}</div>
       </section>
     </div>
   );

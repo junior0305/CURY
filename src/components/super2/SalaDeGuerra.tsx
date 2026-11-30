@@ -329,7 +329,7 @@ function Verba({ superId, superNome, mes }: { superId: string; superNome: string
             <b className="mono" style={{ display: "block", fontSize: 18, marginTop: 4 }}>{brl(gasto30)}</b>
           </div>
           <div style={{ background: "var(--cv-surface-subtle)", padding: 12, borderRadius: 8 }}>
-            <span style={{ fontSize: 11, color: "var(--cv-text-muted)", textTransform: "uppercase" }}>Vendas no Junix</span>
+            <span style={{ fontSize: 11, color: "var(--cv-text-muted)", textTransform: "uppercase" }}>Vendas confirmadas</span>
             <b className="mono" style={{ display: "block", fontSize: 18, marginTop: 4, color: "var(--cv-green)" }}>{vendas30} un</b>
           </div>
           <div style={{ background: "var(--cv-surface-subtle)", padding: 12, borderRadius: 8 }}>

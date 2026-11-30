@@ -1,4 +1,4 @@
-// PASTAS — onde estão as propostas da equipe e quais travaram no Junix / Caixa.
+// PASTAS — onde estão as propostas da equipe e quais travaram no sistema de vendas / Caixa.
 // Kanban de Crédito com cobrança direta no WhatsApp e visão por fases.
 
 import { useMemo, useState } from "react";
@@ -79,8 +79,8 @@ export default function Pastas() {
 
   const cobrancasWhatsApp = (p: Pasta) => {
     const corretorNome = p.corretor || "Corretor";
-    const msg = `Fala ${corretorNome}, a pasta do cliente ${p.cliente} (Proposta #${p.id}) está na etapa "${p.etapa}" há ${p.dias} dias no Junix. Você consegue verificar o destravamento hoje para não perdermos o prazo da Caixa?`;
-    // sai pelo WhatsApp do gerente (chip), sem abrir o WhatsApp ao lado; o nome vem do Junix
+    const msg = `Fala ${corretorNome}, a pasta do cliente ${p.cliente} (Proposta #${p.id}) está na etapa "${p.etapa}" há ${p.dias} dias no sistema de vendas. Você consegue verificar o destravamento hoje para não perdermos o prazo da Caixa?`;
+    // sai pelo WhatsApp do gerente (chip), sem abrir o WhatsApp ao lado; o nome vem do sistema de vendas
     enviarPeloMeuChip({ paraNome: corretorNome, mensagem: msg, motivo: "pasta parada" });
   };
 
@@ -147,7 +147,7 @@ export default function Pastas() {
       <div className="mgr10 app2 pastas">
         <RailV10 atual={"pastas" as any} mode={mode} toggle={toggle} />
         <main className="shell2">
-          <div className="blank">Carregando as pastas do Junix...</div>
+          <div className="blank">Carregando as pastas do sistema de vendas...</div>
         </main>
       </div>
     );
@@ -158,7 +158,7 @@ export default function Pastas() {
       <div className="mgr10 app2 pastas">
         <RailV10 atual={"pastas" as any} mode={mode} toggle={toggle} />
         <main className="shell2">
-          <Blank title="Não consegui ler as pastas do Junix">
+          <Blank title="Não consegui ler as pastas do sistema de vendas">
             {String((error as any)?.message ?? "Verifique sua conexão ou tente recarregar a página.")}
           </Blank>
         </main>
@@ -184,7 +184,7 @@ export default function Pastas() {
           <div className="pastas-v3-title">
             <h1>Controle de Pastas & Crédito Caixa</h1>
             <p>
-              Fluxo em tempo real do Junix · Propostas da equipe, etapas de aprovação e destravamentos
+              Fluxo em tempo real do sistema de vendas · Propostas da equipe, etapas de aprovação e destravamentos
               {d.atualizadoEm ? (
                 <> · Atualizado às {new Date(d.atualizadoEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</>
               ) : null}
@@ -230,7 +230,7 @@ export default function Pastas() {
             <span className="pasta-kpi-label">{d.escopoTitulo}</span>
             <div className="pasta-kpi-val mono">
               <span style={{ color: "var(--cv-brand)" }}>{totalMinhas}</span>
-              <span style={{ fontSize: 13, color: "var(--cv-text-muted)", fontWeight: 500 }}>no Junix</span>
+              <span style={{ fontSize: 13, color: "var(--cv-text-muted)", fontWeight: 500 }}>no sistema de vendas</span>
             </div>
             <span className="pasta-kpi-sub">Total de propostas ativas</span>
           </div>
@@ -428,7 +428,7 @@ export default function Pastas() {
             {d.porCorretor.length === 0 ? (
               <Blank title="Nenhum corretor com pasta ativa" />
             ) : (
-              <Tbl cols={colsTabela} head={["Corretor", "Total de Pastas", "Travadas (+7d)", "Fases no Junix", "Ação"]}>
+              <Tbl cols={colsTabela} head={["Corretor", "Total de Pastas", "Travadas (+7d)", "Fases no sistema de vendas", "Ação"]}>
                 {d.porCorretor.map((c) => (
                   <Tr key={c.id ?? c.nome} cols={colsTabela}>
                     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -449,7 +449,7 @@ export default function Pastas() {
                       className="btn-action-v3 whatsapp"
                       style={{ padding: "4px 8px", fontSize: 11 }}
                       onClick={() => {
-                        const msg = `Fala ${c.nome.split(" ")[0]}, você está com ${c.total} pastas ativas no Junix (${c.travadas} paradas há mais de 7 dias). Vamos alinhar as pendências com a Caixa hoje?`;
+                        const msg = `Fala ${c.nome.split(" ")[0]}, você está com ${c.total} pastas ativas no sistema de vendas (${c.travadas} paradas há mais de 7 dias). Vamos alinhar as pendências com a Caixa hoje?`;
                         enviarPeloMeuChip({ paraNome: c.nome.split(" ")[0], rotulo: c.nome, mensagem: msg, motivo: "pastas paradas" });
                       }}
                     >

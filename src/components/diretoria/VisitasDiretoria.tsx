@@ -1,6 +1,6 @@
-// Visitas que compareceram (fonte C2S, espelho local c2s_checkins) da diretoria.
+// Visitas que compareceram (fonte plantão, espelho local c2s_checkins) da diretoria.
 // "Compareceu" = apareceu no estande (não é agendamento). RPC visitas_diretoria.
-// Lê só o banco, não bate na API do C2S. Some quando não há dado (ex.: planoego).
+// Lê só o banco, não bate na API do plantão. Some quando não há dado (ex.: planoego).
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -55,7 +55,7 @@ export default function VisitasDiretoria() {
         @media (max-width:640px){.vis-cols{grid-template-columns:1fr}}
       `}</style>
       <header className="vis-hd">
-        <div><h3>Visitas que compareceram</h3><small>no estande · fonte C2S · sua diretoria</small></div>
+        <div><h3>Visitas que compareceram</h3><small>no estande · fonte plantão · sua diretoria</small></div>
         <div className="vis-seg">
           {[7, 30].map((d) => <button key={d} className={dias === d ? "on" : ""} onClick={() => setDias(d)}>{d} dias</button>)}
         </div>

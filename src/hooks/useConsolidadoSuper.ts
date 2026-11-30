@@ -95,7 +95,7 @@ export function useConsolidadoSuper(superId: string | undefined, dias: number, f
         const kg = chave(ger);
         const s2 = !ehDiretor ? undefined
           : tokensSub.find((x) => kg.length >= 4 && x.t.includes(kg)) ?? tokensSub.find((x) => x.t.some((t) => k.includes(t)));
-        return s2 ? linha(`outros:${s2.id}`, "Sem gerente no Comandra") : linha("outros", "Outros no Junix");
+        return s2 ? linha(`outros:${s2.id}`, "Sem gerente no Comandra") : linha("outros", "Outros");
       };
       const { data: gers } = await supabase.from("profiles").select("id,first_name")
         .in("manager_id", [superId!, ...subIds]).eq("role", "MANAGER")

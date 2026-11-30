@@ -1,4 +1,4 @@
-// Aviso de Junix parado (11/11). Venda e pasta vêm do Junix (ImobFlow) por robô. Quando o robô fica sem puxar
+// Aviso de Junix parado (11/11). Venda e pasta vêm do sistema de vendas (ImobFlow) por robô. Quando o robô fica sem puxar
 // (como no bloqueio de 03/11), os números do mês ficam congelados e enganam. Este aviso lê a hora real da última
 // atualização e, se estiver velha, mostra uma faixa amarela com a data. Some sozinho quando o Junix volta.
 import { useQuery } from "@tanstack/react-query";
@@ -27,7 +27,7 @@ export default function AvisoJunix({ oque = "Venda e pasta" }: { oque?: string }
       border: "1px solid #E8B65C", background: "rgba(232,182,92,0.14)", color: "var(--cv-text-main,#4A3A10)", fontSize: 13.5,
     }}>
       <span aria-hidden="true" style={{ fontSize: 16, lineHeight: 1 }}>⚠️</span>
-      <span><b>{oque} do Junix estão sem atualizar desde {dt}.</b> O Junix parou de responder ao Comandra. Os números deste mês podem estar incompletos até a conexão voltar — o que você vê é o último valor lido.</span>
+      <span><b>{oque} do sistema de vendas estão sem atualizar desde {dt}.</b> O Junix parou de responder ao Comandra. Os números deste mês podem estar incompletos até a conexão voltar — o que você vê é o último valor lido.</span>
     </div>
   );
 }

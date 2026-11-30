@@ -3,7 +3,7 @@
  * Arquitetura Comercial:
  *   1. Placar de Metas da Reunião (Ritmo, Projeção, Devedores e edição inline) no topo;
  *   2. Campanha de Incentivo Oficial com Premiações da Tropa (banners nos dashboards);
- *   3. Alocação de Verba por Superintendente & Cesta de Produtos (Lançamentos Futuros e Estoques Junix);
+ *   3. Alocação de Verba por Superintendente & Cesta de Produtos (Lançamentos Futuros e Estoques);
  *   4. Inteligência Preditiva Comandra com Viabilidade da Meta Oficial ("É possível chegar nessa meta?") e Engenharia Reversa;
  *   5. Fechamento formal de acordo e envio no WhatsApp de cada Superintendente.
  *
@@ -502,7 +502,7 @@ export default function SalaDeGuerraCampanha({
     const vendasBase = vendasAnuncio + vendasRua + vendasPap + vendasAtiva;
     const vendasGeradasPorAcoes = Math.round(vendasBase * (1 + bonusPremios));
 
-    // Vendas já confirmadas no Junix neste mês pela diretoria
+    // Vendas já confirmadas no sistema de vendas neste mês pela diretoria
     const vendidoDiretoria = metaDir?.dono.realizado ?? supers.reduce((acc, s) => acc + (metaSuper?.get(s.id)?.dono.realizado ?? 0), 0);
     const faltamParaMeta = Math.max(0, metaVendas - vendidoDiretoria);
 
@@ -745,7 +745,7 @@ export default function SalaDeGuerraCampanha({
 
         await supabase.from("announcements").insert({
           title: `🏆 Campanha de Incentivo: ${titulo}`,
-          body: `🔥 *Atenção Tropa de Vendas!* Campanha Oficial da Diretoria Comercial para ${nomeMes(mes)}!\n\n🎯 *Meta Geral:* ${metaVendas} vendas\n💰 *Investimento em Ações:* ${brl(totalAlocado)}\n\n*Regras de Premiação & Sorteios:*\n${corpoPremio}\n\nFale com seu Gerente, monte suas pastas no Junix e acelere!`,
+          body: `🔥 *Atenção Tropa de Vendas!* Campanha Oficial da Diretoria Comercial para ${nomeMes(mes)}!\n\n🎯 *Meta Geral:* ${metaVendas} vendas\n💰 *Investimento em Ações:* ${brl(totalAlocado)}\n\n*Regras de Premiação & Sorteios:*\n${corpoPremio}\n\nFale com seu Gerente, monte suas pastas no sistema de vendas e acelere!`,
           category: "evento",
           emoji: "🏆",
           target_role: ["BROKER", "MANAGER", "SUPERINTENDENT"],
@@ -783,7 +783,7 @@ export default function SalaDeGuerraCampanha({
     const linhasEstoque =
       itensEstoque.length > 0
         ? itensEstoque
-            .map((it) => `• 🏢 ${it.produto || "Estoque Junix"}: ${brl(it.valor)} (${canalNome(it.canal)})`)
+            .map((it) => `• 🏢 ${it.produto || "Estoque"}: ${brl(it.valor)} (${canalNome(it.canal)})`)
             .join("\n")
         : "• Nenhum estoque alocado";
 
@@ -821,7 +821,7 @@ export default function SalaDeGuerraCampanha({
 🚀 *Lançamentos Futuros (${brl(sub.lancamentos)}):*
 ${linhasLanc}
 
-🏢 *Produtos de Estoque Junix (${brl(sub.estoques)}):*
+🏢 *Produtos de Estoque (${brl(sub.estoques)}):*
 ${linhasEstoque}
 
 🏆 *Premiações da Tropa Cadastradas:*
@@ -842,7 +842,7 @@ Vamos para cima! Repasse aos seus gerentes e corretores para acelerar desde hoje
             Reunião Estratégica de Metas & Alocação de Verba
           </h2>
           <p style={{ fontSize: 13.5, color: "var(--ink-3)", margin: 0 }}>
-            Tudo nasce da meta. Acompanhe o placar da diretoria, distribua o orçamento por Superintendência em Lançamentos Futuros e Estoques Junix, configure premiações e calcule o retorno esperado.
+            Tudo nasce da meta. Acompanhe o placar da diretoria, distribua o orçamento por Superintendência em Lançamentos Futuros e Estoques, configure premiações e calcule o retorno esperado.
           </p>
         </div>
 
@@ -1408,7 +1408,7 @@ Vamos para cima! Repasse aos seus gerentes e corretores para acelerar desde hoje
                             className="dir-btn"
                             style={{ fontSize: 11.5, padding: "5px 8px", borderColor: "var(--teal)", color: "var(--teal)" }}
                             onClick={() => dividirEm5Estoques(s.id, 2000)}
-                            title="Adiciona 5 produtos do Junix com R$ 2.000 cada automaticamente"
+                            title="Adiciona 5 produtos do sistema de vendas com R$ 2.000 cada automaticamente"
                           >
                             ⚡ 5 Estoques Rápidos (R$ 2k cada)
                           </button>
@@ -1669,7 +1669,7 @@ Vamos para cima! Repasse aos seus gerentes e corretores para acelerar desde hoje
               {metaVendas} <span style={{ fontSize: 14, fontWeight: 500, color: "#9FB3CC" }}>vendas</span>
             </div>
             <div className="sub">
-              {projecoes.vendidoDiretoria} vendidas no Junix · faltam {projecoes.faltamParaMeta}
+              {projecoes.vendidoDiretoria} vendidas no sistema de vendas · faltam {projecoes.faltamParaMeta}
             </div>
           </div>
 
@@ -1719,7 +1719,7 @@ Vamos para cima! Repasse aos seus gerentes e corretores para acelerar desde hoje
 
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "#E2E8F0", marginTop: 4 }}>
                   <span>Meta Oficial: <b>{a.meta || "—"} un</b></span>
-                  <span>Vendeu Junix: <b>{a.vendido} un</b></span>
+                  <span>Vendeu: <b>{a.vendido} un</b></span>
                 </div>
 
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "#E2E8F0" }}>

@@ -165,7 +165,7 @@ export default function HojeGerente({ managerId }: { managerId: string }) {
     } else if (metrica === "pastas") {
       for (const p of pastas) if (p.cadastradaEm && entre(diaSP(new Date(p.cadastradaEm)), a, b)) soma(origemCliente(p.cliente));
     } else {
-      // total = vendas confirmadas do Junix; origem pela pasta que virou "Venda Confirmada" na semana
+      // total = vendas confirmadas do sistema de vendas; origem pela pasta que virou "Venda Confirmada" na semana
       const total = vendas.filter((v) => entre(v.dia, a, b)).length;
       let conhecidas = 0;
       for (const p of pastas) {
@@ -262,7 +262,7 @@ export default function HojeGerente({ managerId }: { managerId: string }) {
           <span className="hj-link">{verPastas ? "Esconder as pastas ▴" : "Ver as pastas ▾"}</span>
         </button>
         <div className="hj-card">
-          <span className="hj-ct">Plantão hoje (C2S)</span>
+          <span className="hj-ct">Plantão hoje</span>
           <span className="hj-num"><b>{plantaoHoje?.total ?? 0}</b><i>check-ins · {brokers.length} no time</i></span>
           <span className="hj-cs">Semana: <b>{sem.checkins} de {semAnt.checkins}</b> · Roleta: {naRoleta}</span>
         </div>
@@ -278,7 +278,7 @@ export default function HojeGerente({ managerId }: { managerId: string }) {
           <div className="hj-box-top"><h2>Pastas que podem virar venda</h2><Link to="/manager/pastas">Todas as pastas →</Link></div>
           {fechamento.length === 0 ? <p className="hj-mut">Nenhuma pasta em laudo, proposta ou emissão agora.</p> : (
             <div className="hj-tabela"><table>
-              <thead><tr><th>Cliente</th><th>Corretor</th><th>Etapa no Junix</th><th>Parada há</th></tr></thead>
+              <thead><tr><th>Cliente</th><th>Corretor</th><th>Etapa no sistema de vendas</th><th>Parada há</th></tr></thead>
               <tbody>{fechamento.slice(0, 15).map((p) => (
                 <tr key={p.id}><td><b>{p.cliente}</b></td><td>{p.corretor ?? "—"}</td><td>{p.etapa}</td>
                   <td className="hj-mono" style={{ color: p.dias >= 7 ? "#A8322A" : undefined }}>{p.dias} dia{p.dias === 1 ? "" : "s"}</td></tr>
@@ -347,8 +347,8 @@ export default function HojeGerente({ managerId }: { managerId: string }) {
               })}
             </div>
           )}
-          {metrica === "visitas" && <p className="hj-mut">Plantão C2S não informa o cliente, por isso fica sem origem. As outras cores são visitas que o corretor marcou como "Veio" no Comandra.</p>}
-          {(metrica === "pastas" || metrica === "vendas") && <p className="hj-mut">Origem descoberta pelo nome do cliente no Junix, cruzado com os leads da equipe.</p>}
+          {metrica === "visitas" && <p className="hj-mut">Plantão não informa o cliente, por isso fica sem origem. As outras cores são visitas que o corretor marcou como "Veio" no Comandra.</p>}
+          {(metrica === "pastas" || metrica === "vendas") && <p className="hj-mut">Origem descoberta pelo nome do cliente no sistema de vendas, cruzado com os leads da equipe.</p>}
         </section>
 
         <section className="hj-box">

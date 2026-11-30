@@ -90,7 +90,7 @@ export default function PastasPainel({ diretorId, supers, pastas, modoSuper }: {
     await enviarPeloMeuChip({ paraId, rotulo: paraNome, mensagem: msg, motivo, registrar: false });
   }
 
-  if (!pastas.length) return <div className="dir-card dir-vazio">Nenhuma pasta no Junix agora.</div>;
+  if (!pastas.length) return <div className="dir-card dir-vazio">Nenhuma pasta no sistema de vendas agora.</div>;
 
   const maxEt = Math.max(1, ...ORDEM_ETAPAS.map((e) => ls.filter((p) => p.etapa === e).length));
   const ataque = [...vivas].sort((a, b) => b.chance * b.valor - a.chance * a.valor).slice(0, verTodas ? vivas.length : 8);
@@ -98,7 +98,7 @@ export default function PastasPainel({ diretorId, supers, pastas, modoSuper }: {
 
   const limpeza: [string, string, string, Pasta[], (p: Pasta) => string][] = [
     ["reprovada", "Reprovadas no banco", "Decidir: tentar composição de renda / outro banco ou arquivar.", ls.filter((p) => p.motivo === "reprovada"), (p) => p.status.toLowerCase()],
-    ["morta", `Paradas há ${DIAS_MORTA}+ dias`, "Confirmar se o cliente ainda quer; se não, arquivar no Junix.", ls.filter((p) => p.motivo === "morta"), (p) => `${(p.etapa ?? "").toLowerCase()} · ${p.idade} dias`],
+    ["morta", `Paradas há ${DIAS_MORTA}+ dias`, "Confirmar se o cliente ainda quer; se não, arquivar no sistema de vendas.", ls.filter((p) => p.motivo === "morta"), (p) => `${(p.etapa ?? "").toLowerCase()} · ${p.idade} dias`],
     ["duplicada", "Duplicadas", "Mesmo cliente em mais de uma pasta. Fica a mais avançada; as outras saem da conta.", ls.filter((p) => p.motivo === "duplicada"),
       (p) => `${(p.etapa ?? "").toLowerCase()} · a que vale: ${(p.valeEsta?.etapa ?? "").toLowerCase()}`],
   ];

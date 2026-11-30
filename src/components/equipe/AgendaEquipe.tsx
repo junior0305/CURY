@@ -1,6 +1,6 @@
 /* Agenda da equipe (29/10, mockup aprovado pelo Junior: https://claude.ai/artifact/BEbxPA8Vq3qa4xwp8G95NY, aba "Equipe hoje").
  * Visitas marcadas pelos corretores (leads.visit_scheduled_at, gravado pelo "Agendar visita" do painel do corretor) da estrutura
- * de quem olha (RPC agenda_equipe: gerente = equipe dele, super = as dela, diretor = todas). "Veio" = check-in do C2S do mesmo
+ * de quem olha (RPC agenda_equipe: gerente = equipe dele, super = as dela, diretor = todas). "Veio" = check-in do plantão do mesmo
  * telefone no dia, ou a etapa do lead já passou da visita. Ao lado: o que a tela que usa o componente mandar (ex.: Quem cobrar agora),
  * o resumo da semana e as pastas por etapa (usePastas).
  */
@@ -174,7 +174,7 @@ export default function AgendaEquipe({ donoId, lateral }: { donoId?: string | nu
           {etapas.length ? (
             <section className="ae-box" aria-label="Pastas da equipe">
               <h3>Pastas da equipe</h3>
-              <span className="ae-m" style={{ marginTop: -6 }}>No Junix · em que etapa está cada pasta</span>
+              <span className="ae-m" style={{ marginTop: -6 }}>No sistema de vendas · em que etapa está cada pasta</span>
               {etapas.map((e) => <div key={e.etapa} className="ae-pr"><span>{e.etapa}</span><b>{e.n}</b>{barra(e.n, maxE)}</div>)}
               {travadas ? <div className="ae-pr"><span style={{ color: "#b91c1c" }}>Paradas há mais de 7 dias</span><b style={{ color: "#b91c1c" }}>{travadas}</b>{barra(travadas, maxE, "#dc2626")}</div> : null}
             </section>) : null}

@@ -1,5 +1,5 @@
 // Meta do mês em cascata: diretor → super → gerente → corretor.
-// Mostra a meta de quem está logado (ou do painel aberto), o realizado (Junix) e a de
+// Mostra a meta de quem está logado (ou do painel aberto), o realizado e a de
 // cada um diretamente abaixo — quem pode, edita ali mesmo. Avisa quando a soma das
 // partes não fecha com a meta de cima ("distribuiu 18 de 20").
 import { useState } from "react";
@@ -76,7 +76,7 @@ export default function MetaCascata({ dono, compacto }: { dono?: string; compact
         <button className={`mini${desloc === 0 ? " solid" : ""}`} onClick={() => setDesloc(0)}>Este mês</button>
         <button className={`mini${desloc === 1 ? " solid" : ""}`} onClick={() => setDesloc(1)}>Próximo</button>
       </span>}
-      sub={`Venda do Junix. ${algumFilhoEditavel ? "Defina a meta de cada um abaixo de você — ela aparece no painel dele." : ""}`}>
+      sub={`Venda confirmada. ${algumFilhoEditavel ? "Defina a meta de cada um abaixo de você — ela aparece no painel dele." : ""}`}>
       <div className="panel" style={{ padding: 16 }}>
         <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
           <span style={{ font: '700 40px "JetBrains Mono", monospace', lineHeight: 1 }}>{d.realizado}</span>

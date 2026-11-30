@@ -1,13 +1,13 @@
 /* Portfólio Multi-Estratégia do Diretor:
  * Permite ao Diretor criar e gerenciar múltiplas estratégias simultâneas para:
  *   - Lançamentos específicos (ex: 3 lançamentos paralelos);
- *   - Queima / Giro de Produtos de Estoque Junix;
+ *   - Queima / Giro de Produtos de Estoque;
  *   - Campanhas Gerais de Aceleração da Diretoria.
  *
  * Inclui:
  *   - Consolidador executivo de portfólio (metas somadas, VGV total e verba total);
  *   - Seletor de estratégias em abas rápidas;
- *   - Foco por produto de estoque Junix (unidades disponíveis reais) ou lançamento;
+ *   - Foco por produto de estoque (unidades disponíveis reais) ou lançamento;
  *   - Tese e diretrizes do diretor para os superintendentes;
  *   - Quadro de ações táticas com responsável, prazo, custo e cobrança WhatsApp;
  *   - Inteligência preditiva de meta por produto;
@@ -110,7 +110,7 @@ export default function MinhaEstrategia({
       focoInicial === "lancamento"
         ? "Lançamento: Novo Empreendimento"
         : focoInicial === "estoque"
-        ? "Giro de Estoque Junix"
+        ? "Giro de Estoque"
         : "Ofensiva Geral da Diretoria"
     );
     setEmpreendimento("");
@@ -265,7 +265,7 @@ export default function MinhaEstrategia({
               Minhas Estratégias · {nomeMes(mes)}
             </h2>
             <p style={{ fontSize: 13, color: "var(--ink-3)", margin: 0 }}>
-              Crie e gerencie frentes simultâneas: lançamentos exclusivos, queima de estoque Junix e campanhas de aceleração.
+              Crie e gerencie frentes simultâneas: lançamentos exclusivos, queima de estoque e campanhas de aceleração.
             </p>
           </div>
 
@@ -406,7 +406,7 @@ export default function MinhaEstrategia({
                 style={{ flex: 1 }}
                 onClick={() => setFoco("estoque")}
               >
-                📦 Estoque Junix
+                📦 Estoque
               </button>
               <button
                 type="button"
@@ -433,7 +433,7 @@ export default function MinhaEstrategia({
           {/* Seletor específico de Produto de Estoque ou Lançamento */}
           {foco === "estoque" ? (
             <div className="mestr-campo" style={{ gridColumn: "span 2" }}>
-              <label className="dir-lbl">Vincular Empreendimento do Estoque Junix</label>
+              <label className="dir-lbl">Vincular Empreendimento do Estoque</label>
               <select
                 className="sdg-input"
                 value={empreendimento}
@@ -444,7 +444,7 @@ export default function MinhaEstrategia({
                   }
                 }}
               >
-                <option value="">Selecione um produto do estoque Junix…</option>
+                <option value="">Selecione um produto do estoque…</option>
                 {estoque.map((e) => (
                   <option key={e.cod_empreendimento} value={e.empreendimento}>
                     {e.empreendimento.replace(/^CONDOM[IÍ]NIO\s+/i, "")} — {e.disponiveis} disponíveis ({e.em_andamento} em andamento)
@@ -514,7 +514,7 @@ export default function MinhaEstrategia({
             style={{ width: "100%", resize: "vertical", marginTop: 4, fontFamily: "inherit" }}
             value={objetivoTese}
             onChange={(e) => setObjetivoTese(e.target.value)}
-            placeholder="Ex: Foco total no agendamento de visitas presenciais no estande. Exigir 100% de cadastros completos no Junix até 48h antes da reunião de crédito. Alocar tenda móvel no polo comercial."
+            placeholder="Ex: Foco total no agendamento de visitas presenciais no estande. Exigir 100% de cadastros completos no sistema de vendas até 48h antes da reunião de crédito. Alocar tenda móvel no polo comercial."
           />
         </div>
 

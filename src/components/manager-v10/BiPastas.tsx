@@ -171,7 +171,7 @@ export default function BiPastas({ managerId }: { managerId?: string }) {
       </div>
 
       {isLoading ? <div className="panel-cury" style={{ padding: 40, textAlign: "center", color: "var(--bi-mut)" }}>Somando as pastas…</div> : !rows.length ? (
-        <div className="panel-cury" style={{ padding: 40, textAlign: "center", color: "var(--bi-mut)" }}>Sem pastas no Junix para este banco.</div>
+        <div className="panel-cury" style={{ padding: 40, textAlign: "center", color: "var(--bi-mut)" }}>Sem pastas no sistema de vendas para este banco.</div>
       ) : (
         <>
           {/* 4 CARTÕES */}
@@ -287,7 +287,7 @@ export default function BiPastas({ managerId }: { managerId?: string }) {
           </div>
 
           <div style={{ fontSize: 11, color: "var(--bi-mut)", marginTop: 10 }}>
-            Fonte: Junix (pastas de toda a diretoria, só contagens — sem nome de cliente nem valor). "Subiu análise" = chegou ao banco (etapa de análise em diante). Aprovação = aprovadas ÷ (aprovadas + reprovadas). Encalhada = parada há +30 dias sem virar venda. O detalhe por pasta (com cliente) fica na aba Pastas do diretor.
+            Fonte: pastas ( de toda a diretoria, só contagens — sem nome de cliente nem valor). "Subiu análise" = chegou ao banco (etapa de análise em diante). Aprovação = aprovadas ÷ (aprovadas + reprovadas). Encalhada = parada há +30 dias sem virar venda. O detalhe por pasta (com cliente) fica na aba Pastas do diretor.
           </div>
         </>
       )}

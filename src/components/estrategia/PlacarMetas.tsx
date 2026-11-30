@@ -274,7 +274,7 @@ export default function PlacarMetas({
                 {visitaPorVenda ? Math.ceil(porSemana * visitaPorVenda) : "—"}
               </div>
               <div className="dir-nota">
-                visitas no C2S{visitaPorVenda ? ` (${visitaPorVenda.toFixed(1).replace(".", ",")} por venda)` : ""}
+                visitas no plantão{visitaPorVenda ? ` (${visitaPorVenda.toFixed(1).replace(".", ",")} por venda)` : ""}
               </div>
             </div>
             <div>
@@ -357,7 +357,7 @@ export default function PlacarMetas({
         </table>
       </div>
       <p className="dir-nota" style={{ margin: 0 }}>
-        Vendas do Junix no mês. Clique no super para abrir os gerentes; a meta pode ser editada direto na tabela.
+        Vendas confirmadas no mês. Clique no super para abrir os gerentes; a meta pode ser editada direto na tabela.
       </p>
     </section>
   );

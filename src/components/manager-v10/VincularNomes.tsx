@@ -1,4 +1,4 @@
-// "Confirme quem é quem" — Vínculo C2S/Junix ao Corretor Comandra
+// "Confirme quem é quem" — Vínculo plantão/vendas ao Corretor Comandra
 //
 // O conector (/root/econ/metricas.py) casa pelo 1º nome. Quando há homônimo ou apelido,
 // o gerente confirma uma vez e o sistema grava em econ_vinculos.
@@ -136,7 +136,7 @@ export default function VincularNomes({
             <span>{pendentes.length} pendente{pendentes.length > 1 ? "s" : ""}</span>
           </div>
           <p style={{ margin: 0, fontSize: "13px", color: "var(--cv-text-main)" }}>
-            <b>Vínculo C2S / Junix:</b> Há {pendentes.length} nome(s) fazendo check-in no plantão sem correspondência confirmada no Comandra.
+            <b>Vínculo de nomes:</b> Há {pendentes.length} nome(s) fazendo check-in no plantão sem correspondência confirmada no Comandra.
           </p>
         </div>
 
@@ -165,7 +165,7 @@ export default function VincularNomes({
             <div className="modal-header-v3">
               <div>
                 <h3 style={{ margin: 0, fontSize: "17px", fontWeight: "800", color: "var(--cv-text-main)" }}>
-                  Confirme quem é quem (C2S / Junix)
+                  Confirme quem é quem
                 </h3>
                 <p style={{ margin: "2px 0 0", fontSize: "12.5px", color: "var(--cv-text-muted)" }}>
                   Diga quem é cada corretor para os números de check-in e vendas baterem certo no painel.

@@ -1,7 +1,7 @@
 // FUNIL DA EQUIPE v3 — Visão Tática de Conversão por Canal
 //
 // 1. Visão Executiva: 7 Etapas do Funil (Leads ➔ Sem Contato ➔ Em Conversa ➔ Agendados ➔ Comparecidos ➔ Pastas ➔ Vendas)
-// 2. Filtro de Canais em Chips: [Todos] [💬 Disparos WhatsApp] [📢 Meta Ads] [🔍 Google] [🏠 Portais] [📍 C2S Plantão]
+// 2. Filtro de Canais em Chips: [Todos] [💬 Disparos WhatsApp] [📢 Meta Ads] [🔍 Google] [🏠 Portais] [📍 Plantão]
 // 3. Diagnóstico de Gargalo Cirúrgico: Calcula onde o time mais perde clientes e sugere a ação imediata.
 
 import { atendido as atendidoRegra, ehTeste, ehPescado } from "@/lib/situacaoLead";
@@ -127,7 +127,7 @@ export default function FunilEquipeV3({ managerId }: FunilEquipeV3Props) {
     },
   });
 
-  // 2. Busca pastas do Junix
+  // 2. Busca pastas do sistema de vendas
   const { data: pastasData } = usePastas(managerId);
 
   // 3. Busca métricas diárias Cury para Visitas e Vendas
@@ -368,7 +368,7 @@ export default function FunilEquipeV3({ managerId }: FunilEquipeV3Props) {
             className={`funil-chip c2s ${canalAtivo === "c2s" ? "active" : ""}`}
             onClick={() => setCanalAtivo("c2s")}
           >
-            C2S Plantão
+            Plantão
             <span className="funil-chip-count">{contagemCanais.c2s}</span>
           </button>
 
@@ -498,7 +498,7 @@ export default function FunilEquipeV3({ managerId }: FunilEquipeV3Props) {
         <div className="funil-degrau-card destaque">
           <div className="funil-degrau-top">
             <span className="funil-degrau-idx">7</span>
-            <span className="funil-degrau-nome">Vendas Junix</span>
+            <span className="funil-degrau-nome">Vendas</span>
           </div>
           <div className="funil-degrau-val mono" style={{ color: "var(--cv-green)" }}>
             {funil.vendas}

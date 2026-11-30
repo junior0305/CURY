@@ -1,5 +1,5 @@
 // Funil do mockup V4 (Junior, 14/11): 5 etapas clicáveis + a LISTA de leads da etapa + "onde os leads estão parados".
-// Números: Leads/Contato/Venda pelos leads (COLS_LEAD); Visita = plantão C2S; Pasta = Junix (useDadosEquipe/usePastas).
+// Números: Leads/Contato/Venda pelos leads (COLS_LEAD); Visita = plantão; Pasta = Junix (useDadosEquipe/usePastas).
 // A lista e o painel de parados saem dos leads reais. Ações: Cobrar (chip do gerente) e Ver (gaveta).
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -79,7 +79,7 @@ export default function FunilV4({ managerId, como }: { managerId: string; como?:
   }, [periodo, metricas, pastas, vendas, per.de, per.ate]);
   const conv = funil.map((v, i) => (i === 0 ? null : pct(v, funil[i - 1])));
 
-  // leads da etapa selecionada (etapas 0,1,4 têm lead; 2,3 vêm do C2S/Junix)
+  // leads da etapa selecionada (etapas 0,1,4 têm lead; 2,3 vêm do plantão/vendas)
   const listaEtapa = useMemo(() => {
     if (etapa === 0) return periodo;
     if (etapa === 1) return periodo.filter(atendido);
@@ -139,7 +139,7 @@ export default function FunilV4({ managerId, como }: { managerId: string; como?:
             </div>
           )}
           {etapa === 2 || etapa === 3 ? (
-            <div className="fv4-vazio">Esta etapa vem do {etapa === 2 ? "plantão (C2S)" : "Junix"}, que não liga a visita/pasta a um lead específico. Veja os leads nas etapas 1 e 2, e o detalhe em {etapa === 2 ? "Equipe hoje" : "Pastas"}.</div>
+            <div className="fv4-vazio">Esta etapa vem do {etapa === 2 ? "plantão" : "sistema de vendas"}, que não liga a visita/pasta a um lead específico. Veja os leads nas etapas 1 e 2, e o detalhe em {etapa === 2 ? "Equipe hoje" : "Pastas"}.</div>
           ) : !listaFiltrada.length ? (
             <div className="fv4-vazio">{fOrig === "todos" ? "Nenhum lead nesta etapa no período." : "Nenhum lead dessa origem nesta etapa."}</div>
           ) : (

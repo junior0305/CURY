@@ -20,13 +20,13 @@ const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um :
 function fatos(l: Linha): { t: string; forte: boolean }[] {
   const f: { t: string; forte: boolean }[] = [];
   const pasta = l.dias_sem_pasta;
-  if (pasta === null) { if (l.dias_casa >= 20) f.push({ t: "nenhuma pasta no Junix", forte: l.dias_casa >= 30 }); }
+  if (pasta === null) { if (l.dias_casa >= 20) f.push({ t: "nenhuma pasta no sistema de vendas", forte: l.dias_casa >= 30 }); }
   else if (pasta >= 20) f.push({ t: `${pasta} dias sem pasta`, forte: pasta >= 30 });
   if (l.dias_sem_plantao === null) f.push({ t: "nenhum plantão desde 01/09", forte: true });
   else if (l.dias_sem_plantao >= 5) f.push({ t: `${l.dias_sem_plantao} dias sem plantão`, forte: l.dias_sem_plantao >= 10 });
   if (l.leads_sem_contato >= 2) f.push({ t: `${plural(l.leads_sem_contato, "lead parado", "leads parados")} em Novo há mais de 24h`, forte: l.leads_sem_contato >= 5 });
   const venda = l.dias_sem_venda;
-  if (venda === null) { if (l.dias_casa >= 45) f.push({ t: "nenhuma venda no Junix", forte: false }); }
+  if (venda === null) { if (l.dias_casa >= 45) f.push({ t: "nenhuma venda no sistema de vendas", forte: false }); }
   else if (venda >= 45) f.push({ t: `${venda} dias sem venda`, forte: false });
   if (l.leads_30d) f.push({ t: `recebeu ${plural(l.leads_30d, "lead", "leads")} em 30 dias`, forte: false });
   return f;
@@ -88,7 +88,7 @@ export default function QuemParado({ donoId, modo }: { donoId: string | undefine
     </li>
   );
 
-  // planoego ainda não tem C2S/Junix: sem a função no banco, o bloco não aparece
+  // planoego ainda não tem plantão/vendas: sem a função no banco, o bloco não aparece
   if (!donoId || isError) return null;
   const limite = 8;
   return (
@@ -97,7 +97,7 @@ export default function QuemParado({ donoId, modo }: { donoId: string | undefine
       <div className="qp-head">
         <div>
           <h2>Quem está sem gerar resultado</h2>
-          <p>{isLoading ? "Juntando C2S, Junix e Comandra…"
+          <p>{isLoading ? "Juntando plantão, vendas e Comandra…"
             : parados.length ? `${crit} ${crit === 1 ? "crítico" : "críticos"} · ${parados.length - crit} em atenção${hora ? ` · atualizado ${hora}` : ""}`
             : "Ninguém parado. Todos com pasta, plantão e leads em dia."}</p>
         </div>
@@ -106,7 +106,7 @@ export default function QuemParado({ donoId, modo }: { donoId: string | undefine
           <div>
             <p><span className="qp-tag crit">Crítico</span> 30 dias ou mais sem pasta · 10 dias ou mais sem plantão · 5 leads ou mais parados em Novo há mais de 24h</p>
             <p><span className="qp-tag aten">Atenção</span> 20 a 29 dias sem pasta · 45 dias ou mais sem venda · 5 a 9 dias sem plantão</p>
-            <p><span className="qp-tag">Fora</span> quem entrou há menos de 30 dias e quem ainda não foi ligado ao nome no C2S/Junix</p>
+            <p><span className="qp-tag">Fora</span> quem entrou há menos de 30 dias e quem ainda não foi ligado ao nome no plantão/vendas</p>
           </div>
         </details>
       </div>
@@ -140,7 +140,7 @@ export default function QuemParado({ donoId, modo }: { donoId: string | undefine
 
       {!isLoading && (semVinc || novos.length) ? (
         <p className="qp-nota">
-          {semVinc ? `${plural(semVinc, "corretor ainda sem vínculo", "corretores ainda sem vínculo")} com o C2S/Junix fica${semVinc === 1 ? "" : "m"} fora (Configurar → Confirme quem é quem). ` : ""}
+          {semVinc ? `${plural(semVinc, "corretor ainda sem vínculo", "corretores ainda sem vínculo")} com o plantão/vendas fica${semVinc === 1 ? "" : "m"} fora (Configurar → Confirme quem é quem). ` : ""}
           {novos.length ? `Fora por serem novos: ${novos.slice(0, 6).join(", ")}${novos.length > 6 ? ` e mais ${novos.length - 6}` : ""}.` : ""}
         </p>
       ) : null}

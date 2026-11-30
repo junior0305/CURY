@@ -1,5 +1,5 @@
 /* Painel fixo do gerente (topo das abas Tempo real e Time): as duas coisas que ele faz toda hora.
- *  1. Roleta — quem recebe lead agora. Sempre visível, mesmo sem ninguém ter batido ponto no C2S.
+ *  1. Roleta — quem recebe lead agora. Sempre visível, mesmo sem ninguém ter batido ponto no plantão.
  *     O robô do plantão (/root/c2s/rodizio_plantao.py, a cada 30 min) liga quem bateu ponto; o que
  *     o gerente decide aqui (ligar ou desligar) vale até a meia-noite e o robô respeita.
  *  2. Leads de hoje — o que chegou hoje, há quanto tempo, se alguém atendeu; Cobrar e Passar
@@ -109,7 +109,7 @@ export default function RoletaHoje({ managerId, quem }: { managerId: string; que
     <div className="rlt">
       <section className="rlt-card">
         <div className="rlt-h">
-          <div><b>Roleta de leads</b><span>{ligados.length} de {data.corretores.length} recebendo agora · {nPlantao ? `${nPlantao} no plantão` : "ninguém bateu ponto no C2S ainda"}</span></div>
+          <div><b>Roleta de leads</b><span>{ligados.length} de {data.corretores.length} recebendo agora · {nPlantao ? `${nPlantao} no plantão` : "ninguém bateu ponto ainda"}</span></div>
           <div className="rlt-bt">
             <button disabled={ocupado === "todos"} onClick={() => todos(true)}>Ligar todos</button>
             <button disabled={ocupado === "todos"} onClick={() => todos(false)}>Desligar todos</button>
@@ -128,7 +128,7 @@ export default function RoletaHoje({ managerId, quem }: { managerId: string; que
           {!data.corretores.length ? <span className="rlt-vazio">Nenhum corretor ativo na equipe.</span>
             : !lista.length ? <span className="rlt-vazio">Nenhum corretor com esse nome.</span> : null}
         </div>
-        <p className="rlt-nota">Quem bate ponto no C2S entra sozinho e aparece primeiro. Você pode ligar qualquer outro corretor, mesmo fora do plantão: vale até a meia-noite.</p>
+        <p className="rlt-nota">Quem bate ponto entra sozinho e aparece primeiro. Você pode ligar qualquer outro corretor, mesmo fora do plantão: vale até a meia-noite.</p>
       </section>
 
       <section className="rlt-card">

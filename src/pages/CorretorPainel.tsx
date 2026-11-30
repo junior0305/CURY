@@ -400,7 +400,7 @@ const CorretorPainel = () => {
   const [rDep, setRDep] = useState(true);
   useEffect(() => { if (sel) { setRRenda(rendaNum(sel) || 3600); } }, [sel?.id]); // eslint-disable-line
   const sim = simular(rRenda, rFgts);
-  // Fecha a Conta REAL: unidades disponíveis do Junix + tabela da Caixa.
+  // Fecha a Conta REAL: unidades disponíveis do sistema de vendas + tabela da Caixa.
   const { data: fecha, isLoading: fechaLoading } = useUnidadesFecha(rRenda, rDep, !!sel);
   const fechaInfo = fecha?.[0];
 

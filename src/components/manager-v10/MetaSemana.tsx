@@ -100,7 +100,7 @@ export function useMetaSemana(managerId: string | undefined, _gerenteCuryId?: st
           .eq("manager_id", managerId!)
           .eq("status", "CONCLUDED")
           .gte("updated_at", de60iso),
-        // Ponto no plantão (C2S) dos últimos 60 dias
+        // Ponto no plantão dos últimos 60 dias
         buscarPlantao(de60iso).then((data) => ({ data })),
       ]);
 
@@ -204,7 +204,7 @@ export default function MetaSemana({
 
         {/* O número grande é a META, não o quanto já foi feito. Mostrar
             "2 de 7" fazia o 2 ser lido como placar de vendas realizadas — e
-            quando o dado do C2S atrasa, o gerente vê um número que nao
+            quando o dado do plantão atrasa, o gerente vê um número que nao
             reconhece no lugar mais visível da tela. */}
         <div className="ms-k">
           <span className="ms-n mono">{alvoMes}</span>

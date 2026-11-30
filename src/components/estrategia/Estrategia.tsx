@@ -108,7 +108,7 @@ export default function Estrategia({ diretorId, supers, pastas, metaComSuperacao
           pastas_cadastradas: pastas.filter((p) => p.cadastrada_em && new Date(p.cadastrada_em).getTime() >= desde).length,
           vendas: Math.round(ls30.reduce((a, l) => a + l.vendas, 0) * 10) / 10,
           corretores: { no_comandra: supers.reduce((a, x) => a + x.gerentes.reduce((b, g) => b + g.corretores, 0), 0), so_no_c2s_sem_conta_no_comandra: c2sCor },
-          observacoes: [...empresa().notas_ia, "pastas cadastradas = pastas abertas hoje no Junix cadastradas nos últimos 30 dias (as que já viraram venda ou foram arquivadas não entram)"].join("; "),
+          observacoes: [...empresa().notas_ia, "pastas cadastradas = pastas abertas hoje no sistema de vendas cadastradas nos últimos 30 dias (as que já viraram venda ou foram arquivadas não entram)"].join("; "),
         };
       })(),
       pastas: { total: rp.total, clientes: rp.clientes, vivas: rp.vivas, previsao_de_vendas_no_mes: Math.round(rp.previsao * 10) / 10,
@@ -120,7 +120,7 @@ export default function Estrategia({ diretorId, supers, pastas, metaComSuperacao
         return { gerente: g.nome, super: s.nome, corretores_no_comandra: g.corretores, plantoes_30d: l?.plantaoDias ?? 0, visitas_30d: l?.visitas ?? 0,
           vendas_30d: l?.vendas ?? 0, leads_sem_nenhum_toque: l?.nuncaFalaram ?? 0, corretores_que_nunca_entraram: g.corretores_lista.filter((c) => !c.ultimo_acesso).length }; })),
       superintendencias_sem_gerente_no_comandra: supers.filter((s) => !s.gerentes.length).map((s) => ({ nome: s.nome,
-        plantao_c2s: s.c2s ? { dias_de_plantao_no_periodo: s.c2s.dias, gerentes_no_c2s: s.c2s.gerentes.map((g) => g.nome) } : "sem plantão no C2S" })),
+        plantao_c2s: s.c2s ? { dias_de_plantao_no_periodo: s.c2s.dias, gerentes_no_c2s: s.c2s.gerentes.map((g) => g.nome) } : "sem plantão no plantão" })),
       dinheiro_no_mes: CANAIS.map(([k, nome]) => { const gs = (gastos ?? []).filter((g) => canalDe.get(g.categoria_id) === k);
         const gasto = gs.reduce((a, g) => a + g.realizado, 0) + (k === "anuncio" ? fb : 0);
         const leads = k === "anuncio" ? ld.anuncio : k === "disparo" ? ld.disparo : k === "prospeccao" ? ld.pescados : null;
@@ -358,7 +358,7 @@ function Pergunta3({ diretorId, supers, linhasMes, mes }: { diretorId: string; s
           <div className="dir-lbl">O que ainda falta para ver custo por venda</div>
           <ol style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 5, fontSize: 13 }}>
             <li><b>Ação de rua com QR próprio</b>: o lead que entra pelo panfleto chega marcado com a ação. Próxima etapa.</li>
-            <li><b>Venda do Junix ligada ao lead</b> pelo telefone: aí cada canal mostra visitas, vendas e custo por venda.</li>
+            <li><b>Venda confirmada ligada ao lead</b> pelo telefone: aí cada canal mostra visitas, vendas e custo por venda.</li>
           </ol>
         </div>
         <div className="est-box">
@@ -376,7 +376,7 @@ function Pergunta3({ diretorId, supers, linhasMes, mes }: { diretorId: string; s
 
 /* ───────────── 4. TIME ───────────── */
 function Pergunta4({ supers, linha, carregando, abrir }: { supers: SuperDiretoria[]; linha: Map<string, LinhaConsolidado>; carregando: boolean; abrir: (c: Combinar) => void }) {
-  if (carregando) return <section className="dir-card est-q"><div className="dir-vazio">Juntando plantão e visitas do C2S…</div></section>;
+  if (carregando) return <section className="dir-card est-q"><div className="dir-vazio">Juntando plantão e visitas do plantão…</div></section>;
   const linhas = supers.flatMap((s) => s.gerentes.map((g) => {
     const l = linha.get(g.id);
     const plantao = l?.plantaoDias ?? 0, visitas = l?.visitas ?? 0;
@@ -395,7 +395,7 @@ function Pergunta4({ supers, linha, carregando, abrir }: { supers: SuperDiretori
       </Cab>
       <div className="est-tab">
         <table>
-          <thead><tr><th>Gerente</th><th>Super</th><th>Corretores</th><th>Plantões 30d</th><th>Visitas C2S</th><th>Visita a cada</th><th>Sem toque</th><th>Nunca entraram</th><th /></tr></thead>
+          <thead><tr><th>Gerente</th><th>Super</th><th>Corretores</th><th>Plantões 30d</th><th>Visitas</th><th>Visita a cada</th><th>Sem toque</th><th>Nunca entraram</th><th /></tr></thead>
           <tbody>
             {ord.map((r) => {
               const ruimVisita = r.plantao >= 5 && (r.aCada == null || (ref?.aCada != null && r.aCada > ref.aCada * 2));
@@ -414,14 +414,14 @@ function Pergunta4({ supers, linha, carregando, abrir }: { supers: SuperDiretori
                       titulo: r.corretores === 0 ? `Cadastrar os corretores do ${r.g.nome} no Comandra`
                         : r.nunca ? `${r.g.nome}: colocar os ${r.nunca} corretores que nunca entraram para usar o Comandra`
                         : r.semToque >= 10 ? `${r.g.nome}: zerar os ${r.semToque} leads sem toque`
-                        : `${r.g.nome}: lançar as visitas no C2S e subir para uma visita a cada ${Math.ceil(ref?.aCada ?? 3)} plantões` })}>Cobrar super</button>) : null}</td>
+                        : `${r.g.nome}: lançar as visitas no plantão e subir para uma visita a cada ${Math.ceil(ref?.aCada ?? 3)} plantões` })}>Cobrar super</button>) : null}</td>
                 </tr>
               );
             })}
           </tbody>
         </table>
       </div>
-      <p className="dir-nota" style={{ margin: 0 }}>Plantão e visita do C2S, últimos 30 dias. "Visita a cada X plantões" separa a equipe que trabalha da que só bate ponto; sem visita lançada no C2S, esse número não existe.</p>
+      <p className="dir-nota" style={{ margin: 0 }}>Plantão e visita do plantão, últimos 30 dias. "Visita a cada X plantões" separa a equipe que trabalha da que só bate ponto; sem visita lançada no plantão, esse número não existe.</p>
     </section>
   );
 }

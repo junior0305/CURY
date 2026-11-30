@@ -192,7 +192,7 @@ export default function Tropa({ superId }: { superId: string }) {
             </div>
 
             <div className="kpi-card-v3">
-              <span className="kpi-title-v3">Plantão Presencial (C2S)</span>
+              <span className="kpi-title-v3">Plantão Presencial</span>
               <div className="kpi-val-v3 mono" style={{ fontSize: 26, color: "var(--cv-text-main)" }}>
                 {tot.pl}
               </div>
@@ -212,12 +212,12 @@ export default function Tropa({ superId }: { superId: string }) {
             </div>
 
             <div className="kpi-card-v3 destaque">
-              <span className="kpi-title-v3">Vendas Confirmadas (Junix)</span>
+              <span className="kpi-title-v3">Vendas Confirmadas</span>
               <div className="kpi-val-v3 mono" style={{ fontSize: 26, color: "var(--cv-brand)" }}>
                 {tot.vendas} un
               </div>
               <span className="kpi-sub-v3">
-                <b className="mono" style={{ color: "var(--cv-text-main)" }}>{tot.visitas}</b> visitas comparecidas C2S
+                <b className="mono" style={{ color: "var(--cv-text-main)" }}>{tot.visitas}</b> visitas comparecidas
               </span>
             </div>
           </section>
