@@ -1,17 +1,23 @@
 /**
- * RegraPlantao — Configurar do gerente: como os leads são distribuídos no plantão.
- * Hora que a roleta abre · ordem de chegada x sorteio · represa · atrasado precisa liberação.
- * Fase 1 (18/11): só a config (plantao_config). O motor (represa/roleta por essa regra) e a
- * tela de ordem/ponteiro vêm nas fases 2 e 3. Mockup aprovado: artifact 2PPueCCJvHTcHigbBifsGi.
+ * RegraPlantao — Configurar do gerente: como os leads da equipe são distribuídos no dia.
+ * Reorganizado 30/11 (aprovado pelo Junior, mockup artifact RCUkxqJQ87V97QvC3EjS14):
+ * perguntas simples em ordem — quantas roletas + horários · quando começa (hora/eu solto) ·
+ * quem recebe primeiro · quem chega atrasado · até que hora · (2 roletas) como entra na tarde ·
+ * extra: todos os anúncios numa roleta só. Motor: incoming-lead (represa manual abre→flui→fecha)
+ * + roleta_equipe_toggle (fila única da equipe). Segurar/soltar na hora continua no cockpit.
  */
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Clock, Clock4, Shuffle, LogIn, Dices, Pause, UserPlus, Sparkles, PlayCircle, Clock3, Hand } from "lucide-react";
+import { Clock, Clock4, Shuffle, Dices, Users, Hand, UserPlus, ArrowDownToLine,
+  CheckCircle2, Sun, SunMoon, RotateCw, Sparkles, Layers } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import "@/styles/regra-plantao.css";
 
-const PRESETS = ["09:00", "09:30", "10:00"];
+const H1 = ["09:00", "09:30", "10:00"];
+const H2 = ["13:30", "14:00"];
+const FECHA = ["19:00", "20:00", "21:00"];
+const hr = (v: string) => v.replace(":00", "h").replace(":30", "h30");
 
 export default function RegraPlantao({ como }: { como: string | null }) {
   const sb = supabase as any;
@@ -20,52 +26,41 @@ export default function RegraPlantao({ como }: { como: string | null }) {
     queryFn: async () => { const { data } = await sb.rpc("plantao_config_ler", { p_como: como }); return (data || {}) as any; },
   });
   const pode = data?.pode !== false;
-  const [abre, setAbre] = useState("09:00");
-  const [modo, setModo] = useState<"login" | "sorteio">("login");
-  const [represa, setRepresa] = useState(false);
-  const [represaInicio, setRepresaInicio] = useState("21:00");
-  const [exige, setExige] = useState(false);
-  const [libRoletas, setLibRoletas] = useState<"ambas" | "manha" | "tarde">("ambas");
-  const [liberacao, setLiberacao] = useState<"auto" | "manual">("auto");
-  const [temR2, setTemR2] = useState(false);
-  const [r2abre, setR2abre] = useState("14:00");
-  const [r2modo, setR2modo] = useState<"login" | "sorteio">("login");
-  const [roletaUnica, setRoletaUnica] = useState(false);
+
+  const [roletas, setRoletas] = useState<"1" | "2">("1");
+  const [hora1, setHora1] = useState("09:30");
+  const [hora2, setHora2] = useState("14:00");
+  const [start, setStart] = useState<"hora" | "eu">("hora");
+  const [ordem, setOrdem] = useState<"chegada" | "sorteio">("chegada");
+  const [atras, setAtras] = useState<"fim" | "aprovo">("fim");
+  const [fecha, setFecha] = useState("21:00");
+  const [tardeEntra, setTardeEntra] = useState<"mesmos" | "fim">("fim");
+  const [juntar, setJuntar] = useState(false);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (!data) return;
-    setAbre(data.roleta_abre || "09:00");
-    setModo(data.roleta_modo === "sorteio" ? "sorteio" : "login");
-    setRepresa(!!data.represa_on);
-    setRepresaInicio(data.represa_inicio || "21:00");
-    setExige(!!data.exige_liberacao);
-    setLibRoletas(data.liberacao_roletas === "manha" ? "manha" : data.liberacao_roletas === "tarde" ? "tarde" : "ambas");
-    setLiberacao(data.liberacao === "manual" ? "manual" : "auto");
-    setTemR2(!!data.tem_roleta2);
-    setR2abre(data.roleta2_abre || "14:00");
-    setR2modo(data.roleta2_modo === "sorteio" ? "sorteio" : "login");
-    setRoletaUnica(!!data.roleta_unica);
+    setRoletas(data.tem_roleta2 ? "2" : "1");
+    setHora1(data.roleta_abre || "09:30");
+    setHora2(data.roleta2_abre || "14:00");
+    setStart(data.liberacao === "manual" ? "eu" : "hora");
+    setOrdem(data.roleta_modo === "sorteio" ? "sorteio" : "chegada");
+    setAtras(data.exige_liberacao ? "aprovo" : "fim");
+    setFecha(data.represa_inicio || "21:00");
+    setTardeEntra(data.roleta2_entra === "mesmos" ? "mesmos" : "fim");
+    setJuntar(!!data.roleta_unica);
   }, [data]);
-
-  async function toggleRoleta(novo: boolean) {
-    setRoletaUnica(novo);
-    const { data: r, error } = await sb.rpc("roleta_equipe_toggle", { p_ligar: novo, p_gerente: como });
-    if (error || (r as any)?.ok === false) {
-      setRoletaUnica(!novo);
-      toast.error("Não consegui mudar a roleta da equipe.");
-      return;
-    }
-    toast.success(novo ? "Roleta única da equipe ligada ✅" : "Roleta única desligada");
-    refetch();
-  }
-
-  const custom = !PRESETS.includes(abre);
-  const modoTxt = modo === "login" ? "por ordem de chegada" : "por sorteio na abertura";
 
   async function salvar() {
     setSaving(true);
-    const { error } = await sb.rpc("plantao_config_salvar", { p_exige: exige, p_como: como, p_abre: abre || "09:00", p_modo: modo, p_represa: represa, p_represa_inicio: represaInicio || "21:00", p_liberacao: liberacao, p_lib_roletas: libRoletas, p_r2: temR2, p_r2abre: r2abre || "14:00", p_r2modo: r2modo });
+    const { error } = await sb.rpc("plantao_config_salvar", {
+      p_como: como, p_exige: atras === "aprovo", p_abre: hora1,
+      p_modo: ordem === "sorteio" ? "sorteio" : "login",
+      p_represa: true, p_represa_inicio: fecha,
+      p_liberacao: start === "eu" ? "manual" : "auto",
+      p_lib_roletas: "ambas", p_r2: roletas === "2", p_r2abre: hora2, p_r2entra: tardeEntra,
+    });
+    if (!error) await sb.rpc("roleta_equipe_toggle", { p_ligar: juntar, p_gerente: como });
     setSaving(false);
     if (error) {
       const m = String(error.message || "");
@@ -78,131 +73,118 @@ export default function RegraPlantao({ como }: { como: string | null }) {
   if (isLoading) return <div className="rp"><div className="rp-aviso">Carregando…</div></div>;
   if (!pode) return <div className="rp"><div className="rp-aviso">Essa configuração é <b>de cada gerente</b>, para a equipe dele. Selecione um gerente pra ajustar a regra de plantão dele.</div></div>;
 
+  const custom1 = !H1.includes(hora1), custom2 = !H2.includes(hora2), customF = !FECHA.includes(fecha);
+
+  const Opt = ({ g, v, cur, set, ic, t, d }: any) => (
+    <button className={"rp-modo" + (cur === v ? " on" : "")} onClick={() => set(v)} type="button">
+      <div className="rd" /><div className="mi">{ic}</div><b>{t}</b><span>{d}</span>
+    </button>
+  );
+
+  // resumo em linguagem de gente
+  const quando = start === "eu" ? "quando você soltar" : `às ${hr(hora1)}`;
+  const ordemTxt = ordem === "sorteio" ? (start === "eu" ? "o sorteio acontece na hora que você solta" : "por sorteio") : "por ordem de chegada";
+  const atrasTxt = atras === "aprovo" ? "quem chega atrasado só entra se você deixar" : "quem chega atrasado entra no fim sozinho";
+  let resumo = `Os leads começam a cair ${quando}, ${ordemTxt}; ${atrasTxt}. Param às ${hr(fecha)} (depois ficam guardados).`;
+  if (roletas === "2") resumo += ` À tarde abre a 2ª roleta às ${hr(hora2)} — ${tardeEntra === "mesmos" ? "os mesmos voltam sozinhos" : "cada um entra de novo no fim"}.`;
+  if (juntar) resumo += " Lead de qualquer anúncio entra na mesma fila.";
+
   return (
     <div className="rp">
-      {/* hora que abre */}
+      {/* 1. quantas roletas + horarios */}
       <div className="rp-card">
-        <div className="rp-ch"><div className="rp-ci"><Clock size={18} /></div><div className="rp-ct"><b>Que horas a roleta abre?</b><span>Antes dessa hora os leads ficam represados. Na hora, o sistema solta todos de uma vez.</span></div></div>
-        <div className="rp-chips">
-          {PRESETS.map((h) => <button key={h} className={"rp-chip" + (abre === h ? " on" : "")} onClick={() => setAbre(h)}>{h}</button>)}
-          <button className={"rp-chip" + (custom ? " on" : "")} onClick={() => setAbre(custom ? abre : "08:45")}><Clock4 size={13} /> Escolher horário</button>
-        </div>
-        {custom && <div className="rp-custom" style={{ display: "flex" }}><span>Abrir às</span><input type="time" value={abre} onChange={(e) => setAbre(e.target.value || "08:45")} /></div>}
-      </div>
-
-      {/* modo */}
-      <div className="rp-card">
-        <div className="rp-ch"><div className="rp-ci"><Shuffle size={18} /></div><div className="rp-ct"><b>Como distribui ao abrir?</b><span>A ordem em que os corretores presentes recebem os leads represados.</span></div></div>
+        <div className="rp-ch"><div className="rp-ci"><Layers size={18} /></div><div className="rp-ct"><b>Quantas roletas no dia?</b><span>Um turno só, ou manhã e tarde. Já escolha os horários aqui.</span></div></div>
         <div className="rp-modos">
-          <button className={"rp-modo" + (modo === "login" ? " on" : "")} onClick={() => setModo("login")}>
-            <div className="rd" /><div className="mi"><LogIn size={17} /></div><b>Por ordem de chegada</b><span>Quem fez check-in primeiro recebe primeiro. Premia quem chega cedo.</span>
-          </button>
-          <button className={"rp-modo" + (modo === "sorteio" ? " on" : "")} onClick={() => setModo("sorteio")}>
-            <div className="rd" /><div className="mi"><Dices size={17} /></div><b>Por sorteio</b><span>Na abertura o sistema embaralha quem está presente. Ninguém ganha por logar 1 minuto antes.</span>
-          </button>
+          <Opt g="roletas" v="1" cur={roletas} set={setRoletas} ic={<Sun size={17} />} t="1 roleta" d="o dia inteiro numa fila só" />
+          <Opt g="roletas" v="2" cur={roletas} set={setRoletas} ic={<SunMoon size={17} />} t="2 roletas" d="uma de manhã, outra de tarde" />
         </div>
-      </div>
-
-      {/* represa */}
-      <div className="rp-card">
-        <div className="rp-row">
-          <div className="rp-ct" style={{ display: "flex", gap: 12, alignItems: "flex-start" }}><div className="rp-ci"><Pause size={18} /></div><div><b>Segurar leads (represa)</b><span style={{ display: "block", fontSize: "12.5px", color: "var(--mut)", marginTop: 2, lineHeight: 1.5 }}>A noite — e sempre que <b>ninguém da equipe estiver logado</b> — os leads esperam em vez de cair pra quem não está. Logado = fez check-in hoje e está online.</span></div></div>
-          <div className={"rp-tg" + (represa ? " on" : "")} onClick={() => setRepresa(!represa)} />
+        <b style={{ fontSize: "13px", display: "block", margin: "16px 0 8px" }}>{roletas === "2" ? "1ª roleta (manhã) começa às" : "Começa às"}</b>
+        <div className="rp-chips">
+          {H1.map((h) => <button key={h} type="button" className={"rp-chip" + (hora1 === h ? " on" : "")} onClick={() => setHora1(h)}>{h}</button>)}
+          <button type="button" className={"rp-chip" + (custom1 ? " on" : "")} onClick={() => setHora1(custom1 ? hora1 : "08:45")}><Clock4 size={13} /> Outro</button>
+          {custom1 && <input type="time" value={hora1} onChange={(e) => setHora1(e.target.value || "08:45")} style={{ marginLeft: 6 }} />}
         </div>
-        {represa && <div className="rp-sub">{liberacao === "manual" ? <><b>Todos</b> os leads ficam represados até <b>você soltar</b> no botão — não solta por horário nem por login.</> : <>Segurando das <b>{represaInicio}</b> até <b>{abre}</b>, e sempre que <b>ninguém da equipe estiver logado</b>. Solta sozinho pros presentes conforme cada um entra.</>} Fila de formulário/página do gerente continua entregando na hora.</div>}
-        {represa && liberacao !== "manual" && (
-          <div style={{ marginTop: 12, paddingTop: 12, borderTop: "1px dashed var(--line)" }}>
-            <b style={{ fontSize: "13px", display: "block", marginBottom: 6 }}>Desligar a distribuição às</b>
-            <span style={{ display: "block", fontSize: "12px", color: "var(--mut)", marginBottom: 8 }}>A partir dessa hora os leads passam a ser segurados (represa da noite). Padrão 21:00.</span>
+        {roletas === "2" && (
+          <>
+            <b style={{ fontSize: "13px", display: "block", margin: "16px 0 8px" }}>2ª roleta (tarde) começa às</b>
             <div className="rp-chips">
-              {["19:00", "20:00", "21:00"].map((h) => <button key={h} className={"rp-chip" + (represaInicio === h ? " on" : "")} onClick={() => setRepresaInicio(h)}>{h}</button>)}
-              <button className={"rp-chip" + (!["19:00", "20:00", "21:00"].includes(represaInicio) ? " on" : "")} onClick={() => setRepresaInicio(["19:00", "20:00", "21:00"].includes(represaInicio) ? "21:30" : represaInicio)}><Clock4 size={13} /> Escolher</button>
-              {!["19:00", "20:00", "21:00"].includes(represaInicio) ? <input type="time" value={represaInicio} onChange={(e) => setRepresaInicio(e.target.value || "21:00")} style={{ marginLeft: 6 }} /> : null}
+              {H2.map((h) => <button key={h} type="button" className={"rp-chip" + (hora2 === h ? " on" : "")} onClick={() => setHora2(h)}>{h}</button>)}
+              <button type="button" className={"rp-chip" + (custom2 ? " on" : "")} onClick={() => setHora2(custom2 ? hora2 : "15:00")}><Clock4 size={13} /> Outro</button>
+              {custom2 && <input type="time" value={hora2} onChange={(e) => setHora2(e.target.value || "15:00")} style={{ marginLeft: 6 }} />}
             </div>
-          </div>
+          </>
         )}
       </div>
 
-      {/* liberação (só quando represa ligada) */}
-      {represa && (
+      {/* 2. quando começa */}
+      <div className="rp-card">
+        <div className="rp-ch"><div className="rp-ci"><Clock size={18} /></div><div className="rp-ct"><b>Quando os leads começam a cair?</b><span>Quem dá o start: o relógio ou você. (A hora já é a do passo 1.)</span></div></div>
+        <div className="rp-modos">
+          <Opt g="start" v="hora" cur={start} set={setStart} ic={<Clock size={17} />} t="No horário da roleta" d="abre sozinho na hora marcada" />
+          <Opt g="start" v="eu" cur={start} set={setStart} ic={<Hand size={17} />} t="Só quando eu soltar" d="até eu soltar, ninguém recebe" />
+        </div>
+        <div className="rp-sub">{start === "eu"
+          ? <>A hora do passo 1 vira só <b>referência</b>: nada cai até você <b>soltar</b> (no botão do cockpit). Aí os próximos caem sozinhos na ordem.</>
+          : <>Na hora marcada o sistema <b>abre e já distribui sozinho</b> pros corretores que estão na roleta.</>}</div>
+      </div>
+
+      {/* 3. quem recebe primeiro */}
+      <div className="rp-card">
+        <div className="rp-ch"><div className="rp-ci"><Shuffle size={18} /></div><div className="rp-ct"><b>Quem recebe primeiro?</b><span>A ordem em que os corretores pegam os leads.</span></div></div>
+        <div className="rp-modos">
+          <Opt g="ordem" v="chegada" cur={ordem} set={setOrdem} ic={<UserPlus size={17} />} t="Quem chegou primeiro" d="premia quem faz check-in cedo" />
+          <Opt g="ordem" v="sorteio" cur={ordem} set={setOrdem} ic={<Dices size={17} />} t="Sorteio" d="todo mundo com a mesma chance" />
+        </div>
+        <div className="rp-sub">{start === "eu"
+          ? (ordem === "sorteio" ? <>Como está em <b>“só quando eu soltar”</b>: o <b>sorteio só acontece na hora que você solta</b> — depois de aprovar o último corretor, não importa o horário.</>
+            : <>A ordem de chegada vale, mas os leads <b>só caem quando você solta</b>.</>)
+          : (ordem === "sorteio" ? <>O sorteio é feito <b>na hora que a roleta abre</b>, entre quem está presente.</>
+            : <>Quem fez check-in mais cedo recebe primeiro.</>)}</div>
+      </div>
+
+      {/* 4. quem chega atrasado */}
+      <div className="rp-card">
+        <div className="rp-ch"><div className="rp-ci"><UserPlus size={18} /></div><div className="rp-ct"><b>Quem chega atrasado?</b><span>Quem faz check-in depois que a roleta já começou.</span></div></div>
+        <div className="rp-modos">
+          <Opt g="atras" v="fim" cur={atras} set={setAtras} ic={<ArrowDownToLine size={17} />} t="Entra sozinho, no fim da fila" d="sem furar quem já estava" />
+          <Opt g="atras" v="aprovo" cur={atras} set={setAtras} ic={<CheckCircle2 size={17} />} t="Só se eu deixar entrar" d="eu aprovo, e aí vai pro fim" />
+        </div>
+      </div>
+
+      {/* 5. ate que horas */}
+      <div className="rp-card">
+        <div className="rp-ch"><div className="rp-ci"><Clock4 size={18} /></div><div className="rp-ct"><b>Até que horas cai lead?</b><span>Depois dessa hora, os leads ficam guardados pro dia seguinte.</span></div></div>
+        <div className="rp-chips">
+          {FECHA.map((h) => <button key={h} type="button" className={"rp-chip" + (fecha === h ? " on" : "")} onClick={() => setFecha(h)}>{h === "19:00" ? "Para às 19h" : hr(h)}</button>)}
+          <button type="button" className={"rp-chip" + (customF ? " on" : "")} onClick={() => setFecha(customF ? fecha : "18:00")}><Clock4 size={13} /> Outra</button>
+          {customF && <input type="time" value={fecha} onChange={(e) => setFecha(e.target.value || "21:00")} style={{ marginLeft: 6 }} />}
+        </div>
+      </div>
+
+      {/* 6. roleta da tarde: como entra */}
+      {roletas === "2" && (
         <div className="rp-card">
-          <div className="rp-ch"><div className="rp-ci"><PlayCircle size={18} /></div><div className="rp-ct"><b>Liberação dos represados</b><span>Na hora de abrir, o sistema solta sozinho ou você aperta o botão?</span></div></div>
+          <div className="rp-ch"><div className="rp-ci"><RotateCw size={18} /></div><div className="rp-ct"><b>Na roleta da tarde, como entra?</b><span>O que acontece quando a 2ª roleta começa.</span></div></div>
           <div className="rp-modos">
-            <button className={"rp-modo" + (liberacao === "auto" ? " on" : "")} onClick={() => setLiberacao("auto")}>
-              <div className="rd" /><div className="mi"><Clock3 size={17} /></div><b>Automática</b><span>Solta na hora marcada e conforme a equipe vai logando. Ninguém logado → segura até alguém entrar.</span>
-            </button>
-            <button className={"rp-modo" + (liberacao === "manual" ? " on" : "")} onClick={() => setLiberacao("manual")}>
-              <div className="rd" /><div className="mi"><Hand size={17} /></div><b>Eu solto (manual)</b><span><b>Todo</b> lead fica represado até você clicar em “Soltar leads”. Nunca solta por horário nem por login — sempre você.</span>
-            </button>
+            <Opt g="tardeEntra" v="mesmos" cur={tardeEntra} set={setTardeEntra} ic={<RotateCw size={17} />} t="Os mesmos da manhã voltam sozinhos" d="não precisa fazer nada" />
+            <Opt g="tardeEntra" v="fim" cur={tardeEntra} set={setTardeEntra} ic={<ArrowDownToLine size={17} />} t="Entra de novo, no fim da fila" d="ordem nova à tarde" />
           </div>
         </div>
       )}
 
-      {/* atrasado */}
+      {/* extra: anuncios na mesma roleta */}
       <div className="rp-card">
         <div className="rp-row">
-          <div className="rp-ct" style={{ display: "flex", gap: 12, alignItems: "flex-start" }}><div className="rp-ci"><UserPlus size={18} /></div><div><b>Quem chega atrasado</b><span style={{ display: "block", fontSize: "12.5px", color: "var(--mut)", marginTop: 2, lineHeight: 1.5 }}>Check-in depois da roleta aberta: precisa da sua liberação pra começar a receber?</span></div></div>
-          <div className={"rp-tg" + (exige ? " on" : "")} onClick={() => setExige(!exige)} />
+          <div className="rp-ct" style={{ display: "flex", gap: 12, alignItems: "flex-start" }}><div className="rp-ci"><Layers size={18} /></div><div><b>Todos os anúncios na mesma roleta</b><span style={{ display: "block", fontSize: "12.5px", color: "var(--mut)", marginTop: 2, lineHeight: 1.5 }}>Lead de qualquer anúncio ou campanha cai na mesma fila, por ordem — ninguém recebe mais só porque veio de outro anúncio.</span></div></div>
+          <div className={"rp-tg" + (juntar ? " on" : "")} onClick={() => setJuntar(!juntar)} />
         </div>
-        {exige && <div className="rp-sub">Entra como <b>“aguardando”</b> (não recebe). Você admite e ele vai <b>pro fim da fila</b> — sem furar quem já estava.</div>}
-        {exige && temR2 && (
-          <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px dashed var(--line)" }}>
-            <b style={{ fontSize: "13px", display: "block", marginBottom: 8 }}>Em quais roletas vale a liberação?</b>
-            <div className="rp-chips">
-              {([["ambas", "Nas duas"], ["manha", "Só na manhã"], ["tarde", "Só na tarde"]] as const).map(([v, t]) => (
-                <button key={v} className={"rp-chip" + (libRoletas === v ? " on" : "")} onClick={() => setLibRoletas(v)}>{t}</button>
-              ))}
-            </div>
-            <div className="rp-sub" style={{ marginTop: 10 }}>
-              {libRoletas === "ambas" ? <>Quem chega depois do sorteio — <b>na manhã ou na tarde</b> — espera você liberar.</>
-                : libRoletas === "manha" ? <>Só na <b>manhã</b>: atrasado da manhã espera; na <b>tarde</b> entra direto no fim.</>
-                : <>Só na <b>tarde</b>: atrasado da manhã entra direto no fim; na <b>tarde</b> espera você liberar.</>}
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* roleta 2 (tarde) */}
-      <div className="rp-card">
-        <div className="rp-row">
-          <div className="rp-ct" style={{ display: "flex", gap: 12, alignItems: "flex-start" }}><div className="rp-ci"><Clock size={18} /></div><div><b>Tem 2ª roleta (tarde)?</b><span style={{ display: "block", fontSize: "12.5px", color: "var(--mut)", marginTop: 2, lineHeight: 1.5 }}>Um 2º turno, <b>sem represa</b> — novo sorteio ou ordem de chegada. Também separa os relatórios (1ª × 2ª roleta).</span></div></div>
-          <div className={"rp-tg" + (temR2 ? " on" : "")} onClick={() => setTemR2(!temR2)} />
-        </div>
-        {temR2 && (
-          <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px dashed var(--line)" }}>
-            <b style={{ fontSize: "13px" }}>Começa às</b>
-            <div className="rp-chips" style={{ marginTop: 8 }}>
-              {["13:30", "14:00"].map((h) => <button key={h} className={"rp-chip" + (r2abre === h ? " on" : "")} onClick={() => setR2abre(h)}>{h}</button>)}
-              <button className={"rp-chip" + (!["13:30", "14:00"].includes(r2abre) ? " on" : "")} onClick={() => setR2abre(["13:30", "14:00"].includes(r2abre) ? "15:00" : r2abre)}><Clock4 size={13} /> Escolher</button>
-            </div>
-            {!["13:30", "14:00"].includes(r2abre) && <div className="rp-custom" style={{ display: "flex", marginTop: 10 }}><span>Começa às</span><input type="time" value={r2abre} onChange={(e) => setR2abre(e.target.value || "15:00")} /></div>}
-            <b style={{ fontSize: "13px", display: "block", margin: "16px 0 8px" }}>Como distribui às {r2abre}</b>
-            <div className="rp-modos">
-              <button className={"rp-modo" + (r2modo === "login" ? " on" : "")} onClick={() => setR2modo("login")}>
-                <div className="rd" /><div className="mi"><LogIn size={17} /></div><b>Ordem de chegada</b><span>Quem chega depois entra no fim da fila.</span>
-              </button>
-              <button className={"rp-modo" + (r2modo === "sorteio" ? " on" : "")} onClick={() => setR2modo("sorteio")}>
-                <div className="rd" /><div className="mi"><Dices size={17} /></div><b>Novo sorteio</b><span>Às {r2abre}, embaralha de novo todo mundo presente.</span>
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* roleta única da equipe */}
-      <div className="rp-card">
-        <div className="rp-row">
-          <div className="rp-ct" style={{ display: "flex", gap: 12, alignItems: "flex-start" }}><div className="rp-ci"><Shuffle size={18} /></div><div><b>Juntar tudo numa roleta só da equipe</b><span style={{ display: "block", fontSize: "12.5px", color: "var(--mut)", marginTop: 2, lineHeight: 1.5 }}>Todo lead da equipe, de <b>qualquer anúncio ou campanha</b>, cai numa <b>fila única</b> e o próximo da vez recebe — rodízio justo, não importa o formulário. Desligado, cada formulário distribui na sua própria ordem.</span></div></div>
-          <div className={"rp-tg" + (roletaUnica ? " on" : "")} onClick={() => toggleRoleta(!roletaUnica)} />
-        </div>
-        {roletaUnica && <div className="rp-sub">Ligada: os leads da equipe entram todos na mesma roleta e respeitam a represa/liberação acima.</div>}
       </div>
 
       {/* resumo */}
-      <div className="rp-resumo"><div className="rp-ri"><Sparkles size={20} /></div><div className="rp-rt"><b>Resumo</b><p>Abre <span>{abre}</span> · distribui <span>{modoTxt}</span>{represa ? (liberacao === "manual" ? <> · <span>segurando tudo</span> (<span>você solta</span>)</> : <> · <span>segurando</span> até abrir / sem ninguém logado (<span>solta sozinho</span>)</>) : <> · <span>sem represa</span> (cai na hora)</>}{exige ? (temR2 ? ` · atrasado precisa de liberação (${libRoletas === "ambas" ? "nas duas roletas" : libRoletas === "manha" ? "só manhã" : "só tarde"}).` : " · atrasado precisa de liberação.") : " · atrasado entra direto no fim."}{temR2 ? <> · <span>2ª roleta {r2abre}</span> ({r2modo === "sorteio" ? "sorteio" : "chegada"})</> : ""}</p></div></div>
+      <div className="rp-resumo"><div className="rp-ri"><Sparkles size={20} /></div><div className="rp-rt"><b>Resumo</b><p>{resumo}</p></div></div>
 
       <div className="rp-salvar"><button className="rp-b1" onClick={salvar} disabled={saving}>{saving ? "Salvando…" : "Salvar regra da equipe"}</button></div>
-      <p style={{ fontSize: "11.5px", color: "var(--mut)", marginTop: 10, lineHeight: 1.5, maxWidth: 720 }}>A regra vale pra <b>sua equipe</b>. A tela de ordem/ponteiro (quem é a vez) e o motor que distribui por essa regra entram na sequência.</p>
+      <p style={{ fontSize: "11.5px", color: "var(--mut)", marginTop: 10, lineHeight: 1.5, maxWidth: 720 }}>A regra vale pra <b>sua equipe</b>. Segurar/soltar os leads na hora continua no <b>botão do cockpit</b> — isto aqui é só a regra do dia a dia.</p>
     </div>
   );
 }
