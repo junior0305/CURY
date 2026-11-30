@@ -96,6 +96,18 @@ export default function FacebookLeads({ como, avancado }: { como?: string | null
     },
   });
 
+  // Parar distribuição (30/11): páginas/formulários pausados ficam guardados sem repassar nada.
+  const { data: pausadas, refetch: refetchPausas } = useQuery({
+    queryKey: ["distribuicao-pausas", como ?? session?.user?.id], enabled: !!session,
+    queryFn: async () => { const { data } = await sb.rpc("distribuicao_pausas_lista"); return (data ?? []) as any[]; },
+  });
+  const pausado = (tipo: string, id: string | null) => !!id && (pausadas ?? []).some((x: any) => x.alvo_tipo === tipo && x.alvo_id === id);
+  const togglePausa = async (tipo: "page" | "form", id: string, pausar: boolean) => {
+    const { data: r, error } = await sb.rpc("pausar_distribuicao", { p_tipo: tipo, p_id: id, p_pausar: pausar });
+    if (error || (r as any)?.ok === false) { toast.error("Não consegui " + (pausar ? "parar" : "religar") + " a distribuição."); return; }
+    toast.success(pausar ? "Distribuição parada — leads ficam guardados ⏸️" : "Distribuição religada ▶️"); refetchPausas();
+  };
+
   const forms = data?.formularios ?? [];
   // "Chegando lead" = entrou lead no Comandra nos últimos 14 dias ou há lead esperando dono. Status "ativo" do anúncio
   // não basta: a conta pode estar sem gastar (caso Adajes 28/10: 13 formulários "ativos", R$ 0 em 7 dias, nenhum lead).
@@ -221,6 +233,12 @@ export default function FacebookLeads({ como, avancado }: { como?: string | null
                     </select>
                     <button className="fbl-btn" onClick={() => definirDono(p.page_id)}>Definir dono</button>
                   </div>) : <i>Sem dono definido: peça ao diretor para apontar.</i>}
+              {(ehDiretoria || eu.role === "SUPERINTENDENT") && (
+                pausado("page", p.page_id)
+                  ? <div className="fbl-chip warn" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>⏸️ Distribuição parada — os leads entram e ficam guardados, sem repassar nem avisar
+                      <button className="fbl-btn" onClick={() => togglePausa("page", p.page_id, false)}>Religar distribuição</button></div>
+                  : <button className="fbl-btn" onClick={() => togglePausa("page", p.page_id, true)}>Parar distribuição desta página</button>
+              )}
             </div>
           ))}
           <button className="fbl-btn" style={{ borderStyle: "dashed", minHeight: 96 }} onClick={conectar}>+ Ligar outra página</button>

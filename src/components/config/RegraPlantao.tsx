@@ -30,6 +30,7 @@ export default function RegraPlantao({ como }: { como: string | null }) {
   const [temR2, setTemR2] = useState(false);
   const [r2abre, setR2abre] = useState("14:00");
   const [r2modo, setR2modo] = useState<"login" | "sorteio">("login");
+  const [roletaUnica, setRoletaUnica] = useState(false);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -44,7 +45,20 @@ export default function RegraPlantao({ como }: { como: string | null }) {
     setTemR2(!!data.tem_roleta2);
     setR2abre(data.roleta2_abre || "14:00");
     setR2modo(data.roleta2_modo === "sorteio" ? "sorteio" : "login");
+    setRoletaUnica(!!data.roleta_unica);
   }, [data]);
+
+  async function toggleRoleta(novo: boolean) {
+    setRoletaUnica(novo);
+    const { data: r, error } = await sb.rpc("roleta_equipe_toggle", { p_ligar: novo, p_gerente: como });
+    if (error || (r as any)?.ok === false) {
+      setRoletaUnica(!novo);
+      toast.error("Não consegui mudar a roleta da equipe.");
+      return;
+    }
+    toast.success(novo ? "Roleta única da equipe ligada ✅" : "Roleta única desligada");
+    refetch();
+  }
 
   const custom = !PRESETS.includes(abre);
   const modoTxt = modo === "login" ? "por ordem de chegada" : "por sorteio na abertura";
@@ -173,6 +187,15 @@ export default function RegraPlantao({ como }: { como: string | null }) {
             </div>
           </div>
         )}
+      </div>
+
+      {/* roleta única da equipe */}
+      <div className="rp-card">
+        <div className="rp-row">
+          <div className="rp-ct" style={{ display: "flex", gap: 12, alignItems: "flex-start" }}><div className="rp-ci"><Shuffle size={18} /></div><div><b>Juntar tudo numa roleta só da equipe</b><span style={{ display: "block", fontSize: "12.5px", color: "var(--mut)", marginTop: 2, lineHeight: 1.5 }}>Todo lead da equipe, de <b>qualquer anúncio ou campanha</b>, cai numa <b>fila única</b> e o próximo da vez recebe — rodízio justo, não importa o formulário. Desligado, cada formulário distribui na sua própria ordem.</span></div></div>
+          <div className={"rp-tg" + (roletaUnica ? " on" : "")} onClick={() => toggleRoleta(!roletaUnica)} />
+        </div>
+        {roletaUnica && <div className="rp-sub">Ligada: os leads da equipe entram todos na mesma roleta e respeitam a represa/liberação acima.</div>}
       </div>
 
       {/* resumo */}
