@@ -163,6 +163,7 @@ export default function BiTab({ scope, managerId }: { scope: "gerente" | "super"
   const [nivel, setNivel] = useState<Nivel>("gerente");
   const [busca, setBusca] = useState("");
   const [selMgr, setSelMgr] = useState("ALL");
+  const [selSuper, setSelSuper] = useState("ALL");
 
   // B.I. da DIRETORIA (empresa inteira): informação COMPARTILHADA — todo gerente/super
   // vê o mesmo consolidado, não filtrado por equipe. p_manager sempre null → toda a diretoria.
@@ -246,14 +247,35 @@ export default function BiTab({ scope, managerId }: { scope: "gerente" | "super"
     },
   });
 
+  // Equipe (superintendência) de cada gerente/corretor, tirada das vendas do Junix
+  // (superintendente vem na linha da venda). Quando o mesmo nome aparece em mais de
+  // uma super, vale a que tem mais vendas. Alimenta o filtro "Filtrar por Equipe".
+  const superMap = useMemo(() => {
+    const ger = new Map<string, Map<string, number>>();
+    const cor = new Map<string, Map<string, number>>();
+    const bump = (m: Map<string, Map<string, number>>, k: string, s: string, q: number) => {
+      if (!k || !s) return; let mm = m.get(k); if (!mm) { mm = new Map(); m.set(k, mm); } mm.set(s, (mm.get(s) || 0) + q);
+    };
+    for (const v of vendasJunix) {
+      const s = (v.superintendente || "").trim(); const q = Number(v.qtd || 1);
+      bump(ger, chaveGer(v.gerente || ""), s, q); bump(cor, chaveNome(v.corretor || ""), s, q);
+    }
+    const top = (m: Map<string, Map<string, number>>) => { const o = new Map<string, string>(); for (const [k, mm] of m) { let best = "", bc = -1; for (const [s, c] of mm) if (c > bc) { bc = c; best = s; } o.set(k, best); } return o; };
+    return { ger: top(ger), cor: top(cor) };
+  }, [vendasJunix]);
+  const supersEcon = useMemo(() => {
+    const s = new Set<string>();
+    for (const v of vendasJunix) { const x = (v.superintendente || "").trim(); if (x) s.add(x); }
+    return [...s].sort().map((k) => ({ key: k, nome: k.charAt(0) + k.slice(1).toLowerCase() }));
+  }, [vendasJunix]);
   const porGerenteEcon = useMemo(() => {
     const m = new Map<string, { gerente: string; checkins: number; visitas: number; vendas: number; vgv: number }>();
     const slot = (k: string, nome: string) => { let x = m.get(k); if (!x) { x = { gerente: nome, checkins: 0, visitas: 0, vendas: 0, vgv: 0 }; m.set(k, x); } return x; };
     for (const g of op?.porGerente || []) { const x = slot(g.gerente, g.gerente); x.checkins = g.checkins; x.visitas = g.visitas; }
     for (const v of vendasJunix) { const k = chaveGer(v.gerente || ""); if (!k) continue; const x = slot(k, k); x.vendas += Number(v.qtd || 1); x.vgv += Number(v.vgv || 0); }
-    return [...m.values()].map((x) => ({ ...x, gerente: x.gerente.charAt(0) + x.gerente.slice(1).toLowerCase() }))
+    return [...m.values()].map((x) => ({ ...x, super: superMap.ger.get(x.gerente) || "", gerente: x.gerente.charAt(0) + x.gerente.slice(1).toLowerCase() }))
       .sort((a, b) => b.vgv - a.vgv || b.checkins - a.checkins);
-  }, [op, vendasJunix]);
+  }, [op, vendasJunix, superMap]);
   const maxCheckGer = Math.max(1, ...porGerenteEcon.map((g) => g.checkins));
   const titulo = (k: string) => (k ? k.charAt(0) + k.slice(1).toLowerCase() : "—");
   const porCorretorEcon = useMemo(() => {
@@ -264,16 +286,17 @@ export default function BiTab({ scope, managerId }: { scope: "gerente" | "super"
       let x = m.get(k); if (!x) { x = { nome: (v.corretor || "").trim(), gerente: chaveGer(v.gerente || ""), checkins: 0, visitas: 0, vendas: 0, vgv: 0 }; m.set(k, x); }
       x.vendas += Number(v.qtd || 1); x.vgv += Number(v.vgv || 0); if (!x.gerente) x.gerente = chaveGer(v.gerente || "");
     }
-    return [...m.values()].map((x) => ({ ...x, gerente: titulo(x.gerente) }));
-  }, [op, vendasJunix]);
+    return [...m.values()].map((x) => ({ ...x, super: superMap.cor.get(chaveNome(x.nome)) || superMap.ger.get(x.gerente) || "", gerente: titulo(x.gerente) }));
+  }, [op, vendasJunix, superMap]);
   const [ordem, setOrdem] = useState<"vgv" | "checkins" | "visitas">("vgv");
   const rankEcon = useMemo(() => {
     let arr: any[] = nivel === "corretor" ? porCorretorEcon.slice() : porGerenteEcon.map((g) => ({ ...g, nome: g.gerente }));
+    if (selSuper !== "ALL") arr = arr.filter((l) => l.super === selSuper);
     if (nivel === "corretor" && selMgr !== "ALL") arr = arr.filter((l) => l.gerente === selMgr);
     if (busca.trim()) { const q = busca.toLowerCase(); arr = arr.filter((l) => (l.nome || "").toLowerCase().includes(q)); }
     const chave = (l: any) => (ordem === "vgv" ? [l.vgv, l.vendas, l.checkins] : ordem === "checkins" ? [l.checkins, l.visitas, l.vgv] : [l.visitas, l.checkins, l.vgv]);
     return arr.sort((a, b) => { const x = chave(a), y = chave(b); for (let i = 0; i < 3; i++) if (y[i] !== x[i]) return y[i] - x[i]; return 0; });
-  }, [nivel, porCorretorEcon, porGerenteEcon, selMgr, busca, ordem]);
+  }, [nivel, porCorretorEcon, porGerenteEcon, selMgr, selSuper, busca, ordem]);
   const maxRank = Math.max(1, ...rankEcon.map((l) => (ordem === "vgv" ? l.vgv : ordem === "checkins" ? l.checkins : l.visitas)));
 
   const { data: ant } = useQuery({
@@ -518,16 +541,25 @@ export default function BiTab({ scope, managerId }: { scope: "gerente" | "super"
                       <div className="cf-mode-tabs">
                         <div className="mode-pill-group">
                           <span style={{ fontSize: 10.5, color: "var(--bi-mut)", fontWeight: 800, alignSelf: "center", marginRight: 4 }}>VISUALIZAR POR:</span>
-                          <button className={`m-pill${nivel === "gerente" ? " active" : ""}`} onClick={() => setNivel("gerente")}>🧑‍💼 Gerentes ({nf(porGerenteEcon.length)})</button>
-                          <button className={`m-pill${nivel === "corretor" ? " active" : ""}`} onClick={() => setNivel("corretor")}>Corretores ({nf(porCorretorEcon.length)})</button>
+                          <button className={`m-pill${nivel === "gerente" ? " active" : ""}`} onClick={() => setNivel("gerente")}>🧑‍💼 Gerentes ({nf(porGerenteEcon.filter((g) => selSuper === "ALL" || g.super === selSuper).length)})</button>
+                          <button className={`m-pill${nivel === "corretor" ? " active" : ""}`} onClick={() => setNivel("corretor")}>Corretores ({nf(porCorretorEcon.filter((c) => selSuper === "ALL" || c.super === selSuper).length)})</button>
                         </div>
                       </div>
                       <div className="cf-top-row">
+                        {supersEcon.length > 1 ? (
+                        <div className="cf-field">
+                          <label>Filtrar por Equipe</label>
+                          <select value={selSuper} onChange={(e) => { setSelSuper(e.target.value); setSelMgr("ALL"); }}>
+                            <option value="ALL">Todas as equipes</option>
+                            {supersEcon.map((s) => <option key={s.key} value={s.key}>{s.nome}</option>)}
+                          </select>
+                        </div>
+                        ) : null}
                         <div className="cf-field">
                           <label>Filtrar por Gerente</label>
                           <select value={selMgr} onChange={(e) => { setSelMgr(e.target.value); setNivel("corretor"); }} disabled={nivel !== "corretor"}>
                             <option value="ALL">Todos os gerentes</option>
-                            {porGerenteEcon.map((g) => <option key={g.gerente} value={g.gerente}>{g.gerente}</option>)}
+                            {porGerenteEcon.filter((g) => selSuper === "ALL" || g.super === selSuper).map((g) => <option key={g.gerente} value={g.gerente}>{g.gerente}</option>)}
                           </select>
                         </div>
                         <div className="cf-field">
