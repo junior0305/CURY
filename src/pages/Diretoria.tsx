@@ -525,6 +525,7 @@ function Hoje({ diretorId, supers, total, cons, carregandoCons, plantaoHojeTotal
               <span className="mono dir-hero-n">{realizado}</span>
               <span style={{ fontSize: 18, fontWeight: 600 }}>vendas em {nomeMes(mes)}</span>
               <span style={{ marginLeft: "auto" }} className="dir-per">
+                <button className={desloc === -1 ? "on" : ""} onClick={() => setDesloc(-1)}>Anterior</button>
                 <button className={desloc === 0 ? "on" : ""} onClick={() => setDesloc(0)}>Este mês</button>
                 <button className={desloc === 1 ? "on" : ""} onClick={() => setDesloc(1)}>Próximo</button>
               </span>
