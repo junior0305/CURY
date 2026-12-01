@@ -549,7 +549,7 @@ export default function BiTab({ scope, managerId }: { scope: "gerente" | "super"
                         {supersEcon.length > 1 ? (
                         <div className="cf-field">
                           <label>Filtrar por Equipe</label>
-                          <select value={selSuper} onChange={(e) => { setSelSuper(e.target.value); setSelMgr("ALL"); }}>
+                          <select value={selSuper} onChange={(e) => { setSelSuper(e.target.value); setSelMgr("ALL"); if (e.target.value !== "ALL") setNivel("corretor"); }}>
                             <option value="ALL">Todas as equipes</option>
                             {supersEcon.map((s) => <option key={s.key} value={s.key}>{s.nome}</option>)}
                           </select>
