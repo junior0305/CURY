@@ -20,7 +20,7 @@ import BiPessoas from "./BiPessoas";
 import { empresa } from "@/lib/empresa";
 import AvisoJunix from "@/components/manager-v10/AvisoJunix";
 
-type Nivel = "gerente" | "corretor";
+type Nivel = "super" | "gerente" | "corretor";
 
 const BI_CSS = `
 /* B.I. nas cores da tela do diretor (diretoria.css), 15/10: fundo claro, cartões brancos, cor só onde é sinal */
@@ -288,15 +288,25 @@ export default function BiTab({ scope, managerId }: { scope: "gerente" | "super"
     }
     return [...m.values()].map((x) => ({ ...x, super: superMap.cor.get(chaveNome(x.nome)) || superMap.ger.get(x.gerente) || "", gerente: titulo(x.gerente) }));
   }, [op, vendasJunix, superMap]);
+  // Ranking por SUPERINTENDÊNCIA: soma os gerentes de cada super (que já trazem super, vendas, VGV, check-in, visitas).
+  const porSuperEcon = useMemo(() => {
+    const m = new Map<string, { super: string; nome: string; checkins: number; visitas: number; vendas: number; vgv: number }>();
+    for (const g of porGerenteEcon) {
+      const s = g.super; if (!s) continue;
+      let x = m.get(s); if (!x) { x = { super: s, nome: s.charAt(0) + s.slice(1).toLowerCase(), checkins: 0, visitas: 0, vendas: 0, vgv: 0 }; m.set(s, x); }
+      x.checkins += g.checkins; x.visitas += g.visitas; x.vendas += g.vendas; x.vgv += g.vgv;
+    }
+    return [...m.values()];
+  }, [porGerenteEcon]);
   const [ordem, setOrdem] = useState<"vgv" | "checkins" | "visitas">("vgv");
   const rankEcon = useMemo(() => {
-    let arr: any[] = nivel === "corretor" ? porCorretorEcon.slice() : porGerenteEcon.map((g) => ({ ...g, nome: g.gerente }));
+    let arr: any[] = nivel === "super" ? porSuperEcon.slice() : nivel === "corretor" ? porCorretorEcon.slice() : porGerenteEcon.map((g) => ({ ...g, nome: g.gerente }));
     if (selSuper !== "ALL") arr = arr.filter((l) => l.super === selSuper);
     if (nivel === "corretor" && selMgr !== "ALL") arr = arr.filter((l) => l.gerente === selMgr);
     if (busca.trim()) { const q = busca.toLowerCase(); arr = arr.filter((l) => (l.nome || "").toLowerCase().includes(q)); }
     const chave = (l: any) => (ordem === "vgv" ? [l.vgv, l.vendas, l.checkins] : ordem === "checkins" ? [l.checkins, l.visitas, l.vgv] : [l.visitas, l.checkins, l.vgv]);
     return arr.sort((a, b) => { const x = chave(a), y = chave(b); for (let i = 0; i < 3; i++) if (y[i] !== x[i]) return y[i] - x[i]; return 0; });
-  }, [nivel, porCorretorEcon, porGerenteEcon, selMgr, selSuper, busca, ordem]);
+  }, [nivel, porCorretorEcon, porGerenteEcon, porSuperEcon, selMgr, selSuper, busca, ordem]);
   const maxRank = Math.max(1, ...rankEcon.map((l) => (ordem === "vgv" ? l.vgv : ordem === "checkins" ? l.checkins : l.visitas)));
 
   const { data: ant } = useQuery({
@@ -541,6 +551,7 @@ export default function BiTab({ scope, managerId }: { scope: "gerente" | "super"
                       <div className="cf-mode-tabs">
                         <div className="mode-pill-group">
                           <span style={{ fontSize: 10.5, color: "var(--bi-mut)", fontWeight: 800, alignSelf: "center", marginRight: 4 }}>VISUALIZAR POR:</span>
+                          {supersEcon.length > 1 ? <button className={`m-pill${nivel === "super" ? " active" : ""}`} onClick={() => { setNivel("super"); setSelSuper("ALL"); setSelMgr("ALL"); }}>🏅 Superintendentes ({nf(porSuperEcon.length)})</button> : null}
                           <button className={`m-pill${nivel === "gerente" ? " active" : ""}`} onClick={() => setNivel("gerente")}>🧑‍💼 Gerentes ({nf(porGerenteEcon.filter((g) => selSuper === "ALL" || g.super === selSuper).length)})</button>
                           <button className={`m-pill${nivel === "corretor" ? " active" : ""}`} onClick={() => setNivel("corretor")}>Corretores ({nf(porCorretorEcon.filter((c) => selSuper === "ALL" || c.super === selSuper).length)})</button>
                         </div>
@@ -580,7 +591,7 @@ export default function BiTab({ scope, managerId }: { scope: "gerente" | "super"
                       <table className="h-tbl">
                         <thead>
                           <tr>
-                            <th>Rank · {nivel === "corretor" ? "Corretor (Gerente)" : "Gerente"}</th>
+                            <th>Rank · {nivel === "super" ? "Superintendente" : nivel === "corretor" ? "Corretor (Gerente)" : "Gerente"}</th>
                             <th className="r">Check-ins</th>
                             <th className="r">Visitas</th>
                             <th className="r">Vendas</th>
@@ -591,8 +602,8 @@ export default function BiTab({ scope, managerId }: { scope: "gerente" | "super"
                           {rankEcon.map((l, i) => {
                             const val = ordem === "vgv" ? l.vgv : ordem === "checkins" ? l.checkins : l.visitas;
                             return (
-                              <tr key={"c" + l.nome + i}>
-                                <td><div className="mgr-cell"><span className="mgr-badge">{i + 1}</span><span>{l.nome}{nivel === "corretor" && l.gerente && l.gerente !== "—" ? <small style={{ color: "var(--bi-mut)", fontWeight: 600 }}> · {l.gerente}</small> : null}</span></div></td>
+                              <tr key={"c" + l.nome + i} onClick={nivel === "super" ? () => { setSelSuper(l.super); setNivel("gerente"); } : undefined} style={nivel === "super" ? { cursor: "pointer" } : undefined}>
+                                <td><div className="mgr-cell"><span className="mgr-badge">{i + 1}</span><span>{l.nome}{nivel === "corretor" && l.gerente && l.gerente !== "—" ? <small style={{ color: "var(--bi-mut)", fontWeight: 600 }}> · {l.gerente}</small> : null}{nivel === "super" ? <small style={{ color: "var(--bi-mut)", fontWeight: 600 }}> · ver gerentes ›</small> : null}</span></div></td>
                                 <td className="r">{nf(l.checkins)}</td>
                                 <td className="r">{nf(l.visitas)}</td>
                                 <td className="r">{nf(l.vendas)}</td>
