@@ -2,8 +2,9 @@
 // O visual/markup vem de leadsMockup.ts (CSS/HTML/JS escopados em .mlr). Aqui ligamos os
 // numeros reais: funil, pilulas de situacao, tabela de leads e o pulso do Hoje, respeitando
 // o periodo escolhido e o escopo do usuario (gerente = sua equipe; super/diretor/admin = RLS).
-import { useEffect, useRef, useCallback } from "react";
+import { useEffect, useRef, useCallback, useState } from "react";
 import { useTheme } from "@/contexts/ThemeContext";
+import SoltarEditor from "@/components/plantao/SoltarEditor";
 import { RailV10, loadFonts } from "@/components/manager-v10/RailV10";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/components/AuthProvider";
@@ -172,6 +173,7 @@ function faixaAnt(nome: string): [string, string] {
 
 export default function LeadsCentral({ embutido = false }: { embutido?: boolean } = {}) {
   const { mode, toggle } = useTheme();
+  const [soltarAberto, setSoltarAberto] = useState(false);
   const { session, role } = useAuth() as any;
   const box = useRef<HTMLDivElement>(null);
   const injetado = useRef(false);
@@ -827,47 +829,8 @@ export default function LeadsCentral({ embutido = false }: { embutido?: boolean 
 
   // botão "Soltar" (represados) solta de verdade via RPC represados_acao
   useEffect(() => {
-    (window as any).__soltarRepresados = async () => {
-      try {
-        const { data, error } = await sb.rpc("represados_acao", { p_como: manParam || null, p_executar: true });
-        if (error) throw error;
-        const d = data as any;
-        const n = d?.total ?? 0, pend = d?.pendentes ?? 0;
-        if (n > 0) {
-          const nomes = (d?.divisao || []).map((x: any) => `${x.nome} (${x.qtd})`).join(", ");
-          toast.success(`${n} represado(s) solto(s)${nomes ? ` para: ${nomes}` : ""} — corretores avisados.`);
-        } else if (pend > 0) {
-          const forcar = async () => {
-            try {
-              let lq2 = sb.from("leads").select("id").not("represa_at", "is", null).is("broker_id", null).not("status", "in", "(EXCLUDED,CONCLUDED,ABANDONED)");
-              if (scopeManager) lq2 = lq2.eq("represa_equipe", scopeManager);
-              const { data: ls2 } = await lq2;
-              const ids2 = (ls2 ?? []).map((l: any) => l.id);
-              if (!ids2.length) { toast.info("Nenhum represado."); return; }
-              let pq2 = sb.from("profiles").select("id").eq("role", "BROKER").eq("is_active", true).neq("lead_assignment_enabled", false);
-              if (scopeManager) pq2 = pq2.eq("manager_id", scopeManager);
-              const { data: pf2 } = await pq2;
-              const alvo2 = (pf2 ?? []).map((p: any) => p.id);
-              if (!alvo2.length) { toast.error("Sem corretor ativo na equipe pra receber."); return; }
-              const { data: r2, error: e2 } = await sb.rpc("redistribuir_lote", { p_leads: ids2, p_para: alvo2, p_como: manParam || null, p_motivo: "Soltar represados (forçado pelo gerente) — Central de Leads" });
-              if (e2) throw e2;
-              toast.success(`${(r2 as any)?.feitos ?? ids2.length} represado(s) distribuído(s) para a equipe.`);
-              pulso(); justica();
-            } catch (err: any) { toast.error(err?.message || "Não consegui distribuir."); }
-          };
-          toast.warning(`Ninguém da equipe está no plantão (check-in) nem online agora — os ${pend} leads ficam segurados e saem quando alguém entrar.`, {
-            duration: 12000,
-            action: { label: "Distribuir mesmo assim", onClick: forcar },
-          });
-        } else {
-          toast.info("Nenhum lead represado pra soltar no momento.");
-        }
-        pulso(); justica();
-      } catch (e: any) {
-        const m = String(e?.message || "");
-        toast.error(m.includes("entrar_como") ? "Saia do 'Entrar como' pra soltar." : m.includes("sem_permissao") ? "Sem permissão pra soltar aqui." : "Não consegui soltar os represados.");
-      }
-    };
+    // Abre o editor de distribuição (o gerente escolhe quem recebe / tornar igual / lead a lead).
+    (window as any).__soltarRepresados = () => setSoltarAberto(true);
     // "Direcionar" (sem dono): distribui os órfãos aos corretores presentes da própria estrutura (real)
     (window as any).__direcionarSemDono = async () => {
       try {
@@ -1151,6 +1114,7 @@ export default function LeadsCentral({ embutido = false }: { embutido?: boolean 
         <style>{CSS}</style>
         <style>{STY}</style>
         <div ref={box} className="mlr" data-theme={mode} dangerouslySetInnerHTML={{ __html: HTML }} />
+        <SoltarEditor open={soltarAberto} onClose={() => setSoltarAberto(false)} como={manParam} onDone={() => { pulso(); justica(); }} />
       </>
     );
   }
@@ -1160,6 +1124,7 @@ export default function LeadsCentral({ embutido = false }: { embutido?: boolean 
       <style>{CSS}</style>
       <style>{STY}</style>
       <div ref={box} className="mlr" data-theme={mode} dangerouslySetInnerHTML={{ __html: HTML }} />
+      <SoltarEditor open={soltarAberto} onClose={() => setSoltarAberto(false)} como={manParam} onDone={() => { pulso(); justica(); }} />
     </div>
   );
 }

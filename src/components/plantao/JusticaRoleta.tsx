@@ -33,10 +33,16 @@ export default function JusticaRoleta({ managerId, como }: { managerId: string; 
       const online = Date.now() - 15 * 60_000;
 
       const { data: ls } = await sb.from("leads")
-        .select("id,broker_id,last_broker_whatsapp_at")
-        .in("broker_id", ids).gte("created_at", startBR)
+        .select("id,broker_id,last_broker_whatsapp_at,received_at,created_at")
+        .in("broker_id", ids).or(`received_at.gte.${startBR},created_at.gte.${startBR}`)
         .not("status", "in", "(EXCLUDED,ABANDONED)");
-      const leads = (ls ?? []) as any[];
+      // "recebeu hoje" = recebido/distribuído hoje (received_at); sem received_at, cai no created_at.
+      // Assim o lead represado de ontem que foi SOLTO hoje conta hoje (e não some do painel).
+      const startMs = new Date(startBR).getTime();
+      const leads = ((ls ?? []) as any[]).filter((l) => {
+        const r = l.received_at ? new Date(l.received_at).getTime() : null;
+        return r != null ? r >= startMs : new Date(l.created_at).getTime() >= startMs;
+      });
 
       const presente = (b: any) => leads.some((l) => l.broker_id === b.id)
         || (b.lead_assignment_enabled !== false && !!b.last_seen_at && new Date(b.last_seen_at).getTime() > online);
