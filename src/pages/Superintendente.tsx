@@ -41,6 +41,7 @@ import PainelGeralSuper from "@/components/superintendente/PainelGeralSuper";
 import EstrategiaSuper from "@/components/super2/EstrategiaSuper";
 import PastasDoSuper from "@/components/super2/Pastas";
 import LeadsSuper from "@/components/super2/LeadsSuper";
+import LeadsCentral from "@/pages/manager-v10/LeadsCentral";
 import VerComo from "@/components/manager-v10/VerComo";
 import FilasFormulario from "@/components/leads/FilasFormulario";
 import FormulariosSemDono from "@/components/leads/FormulariosSemDono";
@@ -156,7 +157,7 @@ export default function Superintendente() {
             <PaginasAtivar como={verComo ?? superId} />
             <FormulariosSemDono como={verComo ?? undefined} />
             <FilasFormulario como={verComo ?? undefined} />
-            <LeadsSuper key="leads" superId={superId} inicial="leads" />
+            <LeadsCentral key="leads-central" embutido />
           </>
         ) : aba === "midia" && superId ? (
           <LeadsSuper key="midia" superId={superId} inicial="midia" />

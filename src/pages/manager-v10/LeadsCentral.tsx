@@ -170,7 +170,7 @@ function faixaAnt(nome: string): [string, string] {
   }
 }
 
-export default function LeadsCentral() {
+export default function LeadsCentral({ embutido = false }: { embutido?: boolean } = {}) {
   const { mode, toggle } = useTheme();
   const { session, role } = useAuth() as any;
   const box = useRef<HTMLDivElement>(null);
@@ -1143,6 +1143,17 @@ export default function LeadsCentral() {
     return () => { try { ["__repassarLead", "__cobrarLead", "__verLead", "__verCampanha", "__loteRepassar", "__loteCobrar"].forEach((k) => delete (window as any)[k]); } catch { /* ok */ } };
   }, [session, scopeManager, manParam, carregar, pulso]);
 
+  // Modo embutido: sem a casca (mgr10 app2) nem o rail próprio — só o conteúdo.
+  // Usado dentro de outro painel que já tem rail/casca (ex.: a aba Leads do super).
+  if (embutido) {
+    return (
+      <>
+        <style>{CSS}</style>
+        <style>{STY}</style>
+        <div ref={box} className="mlr" data-theme={mode} dangerouslySetInnerHTML={{ __html: HTML }} />
+      </>
+    );
+  }
   return (
     <div className="mgr10 app2">
       <RailV10 atual={"leads" as any} mode={mode} toggle={toggle} />
