@@ -46,9 +46,9 @@
 .pc .btn.full{width:100%;padding:12px;font-size:15px}
 .pc .btn:disabled{opacity:.5;cursor:default}
 .pc .hint{font-size:11.5px;color:var(--mut);text-align:center;margin:0}
-.pc .nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:560px;display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line);background:var(--app);padding:6px 4px calc(10px + env(safe-area-inset-bottom));z-index:4}
-.pc .nav button{border:0;background:none;color:var(--mut);display:grid;justify-items:center;gap:2px;font-size:11.5px;font-weight:600;padding:6px 0;position:relative}
-.pc .nav button i{font-style:normal;font-size:18px}
+.pc .nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:560px;display:grid;grid-template-columns:repeat(6,1fr);border-top:1px solid var(--line);background:var(--app);padding:6px 2px calc(10px + env(safe-area-inset-bottom));z-index:4}
+.pc .nav button{border:0;background:none;color:var(--mut);display:grid;justify-items:center;gap:2px;font-size:10.5px;font-weight:600;padding:6px 0;position:relative;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.pc .nav button i{font-style:normal;font-size:17px}
 .pc .nav button.on{color:var(--teal)}
 .pc .nav .pip{position:absolute;top:2px;left:calc(50% + 6px);background:var(--red);color:#fff;border-radius:99px;font-size:10px;padding:0 5px;font-weight:800}
 /* ficha */
