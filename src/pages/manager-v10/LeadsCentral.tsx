@@ -608,14 +608,15 @@ export default function LeadsCentral({ embutido = false }: { embutido?: boolean 
     ]);
     const arvSet = arvore ? new Set(arvore) : null;
     const inArv = (id: any) => !arvSet || (!!id && arvSet.has(id));
-    const overlaps = (ids: any[]) => !arvSet || (ids || []).some((b) => arvSet!.has(b));
     const hojePorForm: Record<string, number> = {};
     (lf ?? []).forEach((l: any) => { if (l.fb_form_id) hojePorForm[l.fb_form_id] = (hojePorForm[l.fb_form_id] || 0) + 1; });
-    // Visibilidade da fila = quem é DONO da fila (roleta_de / criado_por na árvore, ou corretor da árvore),
-    // NÃO o owner_id do catálogo (que é chute de robô). Isolamento igual ao resto do app (hierarquia).
+    // Visibilidade da fila = quem é DONO da fila (roleta_de / criado_por na árvore).
+    // NUNCA por ter um corretor da árvore DENTRO da fila: o diretor punha corretores da gerente
+    // na fila do DATTI e o form do diretor vazava pra tela dela (mesmo furo que o Junior já fechou
+    // no FilasFormulario em 28/10). Isolamento igual ao resto do app (hierarquia).
     const qByForm: Record<string, string[]> = {};
     (qs ?? []).forEach((q: any) => {
-      if (!(inArv(q.roleta_de) || inArv(q.criado_por) || overlaps(q.broker_ids))) return;
+      if (!(inArv(q.roleta_de) || inArv(q.criado_por))) return;
       qByForm[q.match_value] = (q.broker_ids as string[]) || []; // 1 fila ativa por form (backend colapsa duplicadas)
     });
     const catByForm: Record<string, any> = {};
@@ -632,8 +633,10 @@ export default function LeadsCentral({ embutido = false }: { embutido?: boolean 
     (pf ?? []).forEach((p: any) => { nm[p.id] = p.first_name || "corretor"; });
     const mostrar = Array.from(idsForm).map((fid) => {
       const f = catByForm[fid] || {};
-      return { form_id: fid, page_id: f.page_id || "", nome: f.nome || "", nome_fonte: f.nome_fonte || "", leads_7d: f.leads_7d ?? 0, anuncio: !!f.anuncio_ativo };
-    }).filter((f) => f.anuncio || qByForm[f.form_id]).sort((a, b) => (Number(b.anuncio) - Number(a.anuncio)) || ((qByForm[b.form_id] ? 1 : 0) - (qByForm[a.form_id] ? 1 : 0)) || (b.leads_7d - a.leads_7d));
+      return { form_id: fid, page_id: f.page_id || "", nome: f.nome || "", nome_fonte: f.nome_fonte || "", leads_7d: f.leads_7d ?? 0, anuncio: !!f.anuncio_ativo, dono: inArv(f.owner_id) };
+      // mantém também o formulário DA ÁRVORE com lead recente mesmo sem anúncio e sem fila: senão,
+      // ao deixar "Só roleta" num form de anúncio pausado, o form sumia da lista E do dropdown (caso MONALISA TECH).
+    }).filter((f) => f.anuncio || qByForm[f.form_id] || (f.dono && f.leads_7d > 0)).sort((a, b) => (Number(b.anuncio) - Number(a.anuncio)) || ((qByForm[b.form_id] ? 1 : 0) - (qByForm[a.form_id] ? 1 : 0)) || (b.leads_7d - a.leads_7d));
     const optsBrokers = Object.entries(nm).sort((a, b) => a[1].localeCompare(b[1])).map(([id, n]) => `<option value="${id}">${esc(n)}</option>`).join("");
     if (sel) sel.innerHTML = mostrar.length
       ? mostrar.map((f) => `<option value="${esc(f.form_id)}">Formulário — ${esc(f.nome || f.nome_fonte || f.form_id)}</option>`).join("")
