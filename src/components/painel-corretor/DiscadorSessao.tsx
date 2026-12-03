@@ -137,6 +137,7 @@ function Dialer({ fila, uid, config, poolMembro, brokerNome, licencaPropria }: {
   const [nota, setNota] = useState("");
   const [nomeDesfecho, setNomeDesfecho] = useState("");
   const [tags, setTags] = useState<string[]>([]);
+  const [pula, setPula] = useState(0);   // contagem regressiva p/ pular (0 = sem contagem / segurado)
   const [manual, setManual] = useState("");
   const [mostraManual, setMostraManual] = useState(false);
   const [confirmando, setConfirmando] = useState(false);
@@ -149,6 +150,8 @@ function Dialer({ fila, uid, config, poolMembro, brokerNome, licencaPropria }: {
   const conectouRef = useRef(false);
   const avancandoRef = useRef(false);
   const ringTimer = useRef<number | null>(null);
+  const pulaTimer = useRef<number | null>(null);   // intervalo 1s da contagem visível
+  const seguroRef = useRef(false);                  // corretor segurou a ligação (atendeu de verdade)
   const secTimer = useRef<number | null>(null);
   const faseRef = useRef<Fase>(fase); faseRef.current = fase;
   const mutedRef = useRef(muted); mutedRef.current = muted;
@@ -166,16 +169,38 @@ function Dialer({ fila, uid, config, poolMembro, brokerNome, licencaPropria }: {
   const naTela = atual ? { nome: atual.name, telefone: atual.phone } : (avulso || poolAtual);
   const taxa = stats.discadas ? Math.round((stats.atenderam / stats.discadas) * 100) : 0;
 
-  function limparTimers() { if (ringTimer.current) { clearTimeout(ringTimer.current); ringTimer.current = null; } if (secTimer.current) { clearInterval(secTimer.current); secTimer.current = null; } }
+  function pararPulo() { if (pulaTimer.current) { clearInterval(pulaTimer.current); pulaTimer.current = null; } }
+  function limparTimers() { if (ringTimer.current) { clearTimeout(ringTimer.current); ringTimer.current = null; } if (secTimer.current) { clearInterval(secTimer.current); secTimer.current = null; } pararPulo(); setPula(0); }
   function cronometro() { setSeconds(0); secTimer.current = window.setInterval(() => setSeconds((s) => s + 1), 1000); }
+
+  // Arma o pulo automático de 25s: SEMPRE avança no fim, a menos que o corretor
+  // tenha segurado a ligação (atendeu). NÃO é cancelado pelo "connected", porque
+  // o tronco da Nvoip às vezes reporta "atendido" no ringback — e aí a ligação
+  // ficava parada pra sempre. Mostra a contagem na tela.
+  function armarPulo() {
+    seguroRef.current = false;
+    pararPulo();
+    if (ringTimer.current) clearTimeout(ringTimer.current);
+    ringTimer.current = window.setTimeout(() => { if (!avancandoRef.current && !seguroRef.current) pularSemResposta(); }, 25000);
+    setPula(25);
+    pulaTimer.current = window.setInterval(() => setPula((p) => (p <= 1 ? 0 : p - 1)), 1000);
+  }
+  // Corretor confirmou que é uma ligação de verdade → não pula.
+  function segurar() {
+    if (seguroRef.current) return;
+    seguroRef.current = true;
+    pararPulo(); setPula(0);
+    if (ringTimer.current) { clearTimeout(ringTimer.current); ringTimer.current = null; }
+  }
 
   function onStatus(s: CallStatus) {
     if (s === "connected") {
       conectouRef.current = true;
-      if (ringTimer.current) { clearTimeout(ringTimer.current); ringTimer.current = null; }
       setFase("conectado");
       setStats((p) => ({ ...p, atenderam: p.atenderam + 1 }));
       cronometro();
+      // NÃO limpa o timer de 25s: se for ringback (falso atendimento), ele pula.
+      // Só para quando o corretor clicar "Estou na ligação" (segurar()).
     } else if ((s === "ended" || s === "failed") && !conectouRef.current && !avancandoRef.current) {
       pularSemResposta();
     }
@@ -189,7 +214,7 @@ function Dialer({ fila, uid, config, poolMembro, brokerNome, licencaPropria }: {
     setFase("discando");
     setStats((p) => ({ ...p, discadas: p.discadas + 1 }));
     engine.call({ id: a.id, nome: a.nome, telefone: a.telefone }, { onStatus });
-    ringTimer.current = window.setTimeout(() => pularSemResposta(), 25000);
+    armarPulo();
   }
 
   async function proximo() {
@@ -309,10 +334,11 @@ function Dialer({ fila, uid, config, poolMembro, brokerNome, licencaPropria }: {
     sessaoRef.current = true; proximo();
   }
   function encerrar() { sessaoRef.current = false; limparTimers(); pararEspera(); setAguardando(false); engine.hangup().catch(() => {}); poolBatch.current = []; setFase("idle"); setAtual(null); setAvulso(null); setPoolAtual(null); if (poolMembro) soltarLinha(); }
-  function toggleMute() { const m = !muted; setMuted(m); engine.setMuted(m); }
+  function toggleMute() { segurar(); const m = !muted; setMuted(m); engine.setMuted(m); }
   function toggleTag(t: string) { setTags((p) => p.includes(t) ? p.filter((x) => x !== t) : [...p, t]); }
 
   async function marcar(desfecho: string) {
+    segurar();   // mata o pulo automático antes de registrar o desfecho/avançar
     const lead = atual; const pa = poolAtual; const dur = seconds;
     const obs = [nota.trim(), tags.join(", ")].filter(Boolean).join(" · ");
     setFase("discando");
@@ -530,6 +556,7 @@ function Dialer({ fila, uid, config, poolMembro, brokerNome, licencaPropria }: {
                 <div className="disc-eyebrow">{avulso ? "Ligando" : "Procurando quem atende"}</div>
                 <h2 className="disc-h2" style={{ marginTop: 6 }}>Chamando…</h2>
                 <p className="disc-lead" style={{ marginTop: 8 }}>{avulso ? "Assim que atender, o áudio abre aqui." : "Assim que alguém atender, o cliente aparece com a ficha e o roteiro. Pode deixar — o Comandra pula quem não atende em 25 segundos."}</p>
+                {!avulso && pula > 0 && <div style={{ marginTop: 10, fontSize: 13 }}>⏭️ Pula em <b style={{ color: "var(--cy)" }}>{pula}s</b></div>}
               </div>
               <div className="disc-ctrls" style={{ gap: 12 }}>
                 {!avulso && <button className="disc-ghost" onClick={() => { avancandoRef.current = true; limparTimers(); engine.hangup().catch(() => {}); window.setTimeout(proximo, 200); }}><SkipForward size={16} /> Pular</button>}
@@ -560,6 +587,12 @@ function Dialer({ fila, uid, config, poolMembro, brokerNome, licencaPropria }: {
                 <div className="disc-timer"><span><Clock size={11} /> Duração</span><b className="mono">{mmss(seconds)}</b></div>
               </div>
 
+              {pula > 0 && (
+                <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", background: "color-mix(in srgb,var(--am) 14%,transparent)", border: "1px solid color-mix(in srgb,var(--am) 32%,transparent)", borderRadius: 12, padding: "8px 12px", margin: "0 0 10px", fontSize: 13 }}>
+                  <span>⏭️ Pula pro próximo em <b>{pula}s</b> se ninguém atender.</span>
+                  <button className="disc-cta" style={{ marginLeft: "auto", padding: "8px 14px" }} onClick={segurar}><Check size={15} /> Atendeu — ficar</button>
+                </div>
+              )}
               <div className="disc-wavebox">
                 <div className="disc-waverow"><span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><Activity size={13} style={{ color: "var(--em)" }} /> Áudio ao vivo</span><span className="live"><span className="disc-dot" /> {muted ? "Microfone mudo" : "Microfone transmitindo"}</span></div>
                 <div className="disc-wave" ref={waveRef}>{Array.from({ length: 32 }).map((_, i) => <i key={i} style={{ height: 6 }} />)}</div>
