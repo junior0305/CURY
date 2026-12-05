@@ -131,6 +131,8 @@ function Dialer({ fila, uid, config, poolMembro, brokerNome, licencaPropria }: {
   const [poolAtual, setPoolAtual] = useState<{ id: string; nome: string; telefone: string; regiao?: string } | null>(null);
   const [fonte, setFonte] = useState<"meus" | "pool">(fila.length ? "meus" : "pool");
   const [poolQtde, setPoolQtde] = useState<number | null>(null);
+  const [bairro, setBairro] = useState<string>("");   // filtro de bairro do pool ("" = todos)
+  const [bairros, setBairros] = useState<{ bairro: string; qtde: number }[]>([]);
   const [seconds, setSeconds] = useState(0);
   const [muted, setMuted] = useState(false);
   const [stats, setStats] = useState({ discadas: 0, atenderam: 0, agendadas: 0, falado: 0 });
@@ -157,15 +159,20 @@ function Dialer({ fila, uid, config, poolMembro, brokerNome, licencaPropria }: {
   const faseRef = useRef<Fase>(fase); faseRef.current = fase;
   const mutedRef = useRef(muted); mutedRef.current = muted;
   const fonteRef = useRef(fonte); fonteRef.current = fonte;
+  const bairroRef = useRef(bairro); bairroRef.current = bairro;
   const poolAtualRef = useRef(poolAtual); poolAtualRef.current = poolAtual;
   const poolBatch = useRef<any[]>([]);
   const waveRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => { supabase.rpc("discador_pool_qtde").then(({ data }) => setPoolQtde(typeof data === "number" ? data : null)).catch(() => {}); }, []);
+  useEffect(() => { supabase.rpc("discador_pool_bairros").then(({ data }) => setBairros(Array.isArray(data) ? (data as any) : [])).catch(() => {}); }, []);
+  // trocar de bairro zera o lote carregado p/ a próxima busca já vir filtrada
+  useEffect(() => { poolBatch.current = []; }, [bairro]);
 
   const restamLeads = fila.filter((l) => !feitos.has(l.id)).length;
   const continuando = fonte === "meus" && feitos.size > 0 && restamLeads > 0;
-  const naFonte = fonte === "pool" ? (poolQtde ?? 0) : restamLeads;
+  const poolNaLista = bairro ? (bairros.find((b) => b.bairro === bairro)?.qtde ?? 0) : (poolQtde ?? 0);
+  const naFonte = fonte === "pool" ? poolNaLista : restamLeads;
   const total = (fonte === "pool" ? (poolQtde || 1) : fila.length) || 1;
   const naTela = atual ? { nome: atual.name, telefone: atual.phone } : (avulso || poolAtual);
   const taxa = stats.discadas ? Math.round((stats.atenderam / stats.discadas) * 100) : 0;
@@ -218,6 +225,7 @@ function Dialer({ fila, uid, config, poolMembro, brokerNome, licencaPropria }: {
     setFase("discando");
     setStats((p) => ({ ...p, discadas: p.discadas + 1 }));
     engine.call({ id: a.id, nome: a.nome, telefone: a.telefone }, { onStatus });
+    supabase.rpc("discador_log_discagem", { p_telefone: a.telefone }).catch(() => {});   // registra a discagem (prova real no banco)
     armarPulo();
   }
 
@@ -229,7 +237,7 @@ function Dialer({ fila, uid, config, poolMembro, brokerNome, licencaPropria }: {
       discarAlvo({ id: prox.id, nome: prox.name, telefone: prox.phone }, prox);
     } else {
       if (!poolBatch.current.length) {
-        try { const { data } = await supabase.rpc("discador_pool_proximos", { p_limit: 40 }); poolBatch.current = (data as any[]) || []; } catch { poolBatch.current = []; }
+        try { const { data } = await supabase.rpc("discador_pool_proximos", { p_limit: 40, p_bairro: bairroRef.current || null }); poolBatch.current = (data as any[]) || []; } catch { poolBatch.current = []; }
       }
       const c = poolBatch.current.shift();
       if (!c) { sessaoRef.current = false; limparTimers(); setPoolAtual(null); setAtual(null); setFase("carregar"); return; }
@@ -535,7 +543,7 @@ function Dialer({ fila, uid, config, poolMembro, brokerNome, licencaPropria }: {
                   <div style={{ maxWidth: 380 }}>
                     <span className="disc-badge">Confirmar</span>
                     <h2 className="disc-h2" style={{ marginTop: 10 }}>Ligar pros seus clientes?</h2>
-                    <p className="disc-lead" style={{ marginTop: 8 }}>O Comandra vai ligar de verdade, um atrás do outro, começando por <b style={{ color: "var(--ink)" }}>{naFonte} {fonte === "pool" ? "contato" : "cliente"}{naFonte === 1 ? "" : "s"}</b>. É só falar quando alguém atender.</p>
+                    <p className="disc-lead" style={{ marginTop: 8 }}>O Comandra vai ligar de verdade, um atrás do outro, começando por <b style={{ color: "var(--ink)" }}>{naFonte} {fonte === "pool" ? "contato" : "cliente"}{naFonte === 1 ? "" : "s"}</b>{fonte === "pool" && bairro ? <> do bairro <b style={{ color: "var(--ink)" }}>{bairro}</b></> : ""}. É só falar quando alguém atender.</p>
                   </div>
                   <button className="disc-cta" onClick={iniciar}><Play size={18} /> Sim, pode ligar</button>
                   <button className="disc-link" onClick={() => setConfirmando(false)}>agora não</button>
@@ -546,6 +554,17 @@ function Dialer({ fila, uid, config, poolMembro, brokerNome, licencaPropria }: {
                     <div className="disc-pills" style={{ justifyContent: "center" }}>
                       <button className={"disc-spill" + (fonte === "meus" ? " on" : "")} onClick={() => setFonte("meus")}>Meus clientes · {restamLeads}</button>
                       <button className={"disc-spill" + (fonte === "pool" ? " on" : "")} onClick={() => setFonte("pool")}>Lista da equipe · {poolQtde}</button>
+                    </div>
+                  )}
+                  {fonte === "pool" && bairros.length > 0 && (
+                    <div style={{ width: "100%", maxWidth: 540 }}>
+                      <div className="disc-lead" style={{ fontSize: 12, marginBottom: 6, textAlign: "center" }}>Escolha o bairro pra ligar:</div>
+                      <div className="disc-pills" style={{ justifyContent: "center", flexWrap: "wrap", gap: 7, maxHeight: 140, overflowY: "auto", padding: "2px" }}>
+                        <button className={"disc-spill" + (bairro === "" ? " on" : "")} onClick={() => setBairro("")}>Todos · {poolQtde ?? 0}</button>
+                        {bairros.map((b) => (
+                          <button key={b.bairro} className={"disc-spill" + (bairro === b.bairro ? " on" : "")} onClick={() => setBairro(b.bairro)}>{b.bairro} · {b.qtde}</button>
+                        ))}
+                      </div>
                     </div>
                   )}
                   <div className="disc-orb" onClick={() => naFonte && setConfirmando(true)}><div className="halo" /><div className="core"><PhoneOutgoing size={46} /></div></div>
