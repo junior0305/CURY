@@ -133,6 +133,9 @@ function Dialer({ fila, uid, config, poolMembro, brokerNome, licencaPropria }: {
   const [poolQtde, setPoolQtde] = useState<number | null>(null);
   const [bairro, setBairro] = useState<string>("");   // filtro de bairro do pool ("" = todos)
   const [bairros, setBairros] = useState<{ bairro: string; qtde: number }[]>([]);
+  const [micOk, setMicOk] = useState(false);                         // microfone liberado
+  const [saidas, setSaidas] = useState<MediaDeviceInfo[]>([]);       // saídas de som (fone/caixa)
+  const [saidaSel, setSaidaSel] = useState<string>("");
   const [seconds, setSeconds] = useState(0);
   const [muted, setMuted] = useState(false);
   const [stats, setStats] = useState({ discadas: 0, atenderam: 0, agendadas: 0, falado: 0 });
@@ -349,8 +352,39 @@ function Dialer({ fila, uid, config, poolMembro, brokerNome, licencaPropria }: {
     await soltarLinha();     // libera a linha → o próximo da fila pega
   }
 
-  function iniciar() {
+  // ---- ÁUDIO: pede o microfone NO CLIQUE (senão o navegador bloqueia o pop-up) ----
+  async function carregarSaidas() {
+    try {
+      const devs = await navigator.mediaDevices.enumerateDevices();
+      const outs = devs.filter((d) => d.kind === "audiooutput");
+      setSaidas(outs);
+      setSaidaSel((cur) => cur || (outs.find((o) => o.deviceId === "default")?.deviceId ?? outs[0]?.deviceId ?? ""));
+    } catch { /* */ }
+  }
+  async function ensureMic(): Promise<boolean> {
+    if (micOk) return true;
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ audio: true });
+      s.getTracks().forEach((t) => t.stop());   // só queríamos a permissão; o motor pega de novo na ligação
+      setMicOk(true);
+      carregarSaidas();
+      return true;
+    } catch {
+      toast.error("Preciso do microfone pra ligar. Clique no 🔒 ao lado do endereço → Microfone → Permitir, e tente de novo.");
+      return false;
+    }
+  }
+  // aplica a saída de som escolhida
+  useEffect(() => { if (saidaSel) (engine as any).setOutput?.(saidaSel); }, [saidaSel, engine]);
+
+  async function irParaConfirmar() {
+    if (!naFonte) return;
+    if (!(await ensureMic())) return;   // pede o microfone já no clique
+    setConfirmando(true);
+  }
+  async function iniciar() {
     setConfirmando(false);
+    if (!(await ensureMic())) return;
     if (poolMembro) { tentarLinhaEComecar(); return; }   // pega uma linha livre antes de começar
     sessaoRef.current = true; proximo();
   }
@@ -545,6 +579,18 @@ function Dialer({ fila, uid, config, poolMembro, brokerNome, licencaPropria }: {
                     <h2 className="disc-h2" style={{ marginTop: 10 }}>Ligar pros seus clientes?</h2>
                     <p className="disc-lead" style={{ marginTop: 8 }}>O Comandra vai ligar de verdade, um atrás do outro, começando por <b style={{ color: "var(--ink)" }}>{naFonte} {fonte === "pool" ? "contato" : "cliente"}{naFonte === 1 ? "" : "s"}</b>{fonte === "pool" && bairro ? <> do bairro <b style={{ color: "var(--ink)" }}>{bairro}</b></> : ""}. É só falar quando alguém atender.</p>
                   </div>
+                  {micOk && (
+                    <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13, flexWrap: "wrap", justifyContent: "center" }}>
+                      <span style={{ color: "var(--em)", display: "inline-flex", alignItems: "center", gap: 5 }}><Mic size={14} /> Microfone liberado</span>
+                      {saidas.length > 1 && (
+                        <label style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>🔊 Som em:
+                          <select value={saidaSel} onChange={(e) => setSaidaSel(e.target.value)} style={{ font: "inherit", fontSize: 13, padding: "4px 8px", borderRadius: 8, border: "1px solid rgba(127,127,127,.35)", background: "transparent", color: "var(--ink)" }}>
+                            {saidas.map((s) => <option key={s.deviceId} value={s.deviceId}>{s.label || "Saída de som"}</option>)}
+                          </select>
+                        </label>
+                      )}
+                    </div>
+                  )}
                   <button className="disc-cta" onClick={iniciar}><Play size={18} /> Sim, pode ligar</button>
                   <button className="disc-link" onClick={() => setConfirmando(false)}>agora não</button>
                 </>
@@ -567,13 +613,13 @@ function Dialer({ fila, uid, config, poolMembro, brokerNome, licencaPropria }: {
                       </div>
                     </div>
                   )}
-                  <div className="disc-orb" onClick={() => naFonte && setConfirmando(true)}><div className="halo" /><div className="core"><PhoneOutgoing size={46} /></div></div>
+                  <div className="disc-orb" onClick={irParaConfirmar}><div className="halo" /><div className="core"><PhoneOutgoing size={46} /></div></div>
                   <div style={{ maxWidth: 400 }}>
                     <span className="disc-badge">{fonte === "pool" ? "Lista da equipe" : "Power Dialer Contínuo"}</span>
                     <h2 className="disc-h2" style={{ marginTop: 10 }}>{continuando ? "Continuar a sessão" : "Iniciar sessão de ligações"}</h2>
                     <p className="disc-lead" style={{ marginTop: 8 }}>{continuando ? "Você parou no meio — dá pra seguir de onde parou. Você não escolhe pra quem: só fala quando alguém atende." : fonte === "pool" ? "O Comandra disca a lista da sua equipe sozinho, pula quem não atende, e quando alguém atende e dá certo o contato vira seu cliente na Central. Você não sabe pra quem liga até atender." : "O Comandra disca sozinho pelo navegador, pula quem não atende, e abre o áudio e a ficha do cliente quando alguém atender. Você não sabe pra quem vai ligar até a pessoa atender."}</p>
                   </div>
-                  <button className="disc-cta" disabled={!naFonte} onClick={() => setConfirmando(true)}><Play size={18} /> {continuando ? `Continuar · ${naFonte} restantes` : fonte === "pool" ? "Ligar a lista" : "Iniciar sessão automática"}</button>
+                  <button className="disc-cta" disabled={!naFonte} onClick={irParaConfirmar}><Play size={18} /> {continuando ? `Continuar · ${naFonte} restantes` : fonte === "pool" ? "Ligar a lista" : "Iniciar sessão automática"}</button>
                   {licencaPropria && <button className="disc-link" style={{ opacity: .85 }} onClick={() => { setSubindo(true); setCsvResult(null); }}><Upload size={12} style={{ verticalAlign: "-2px", marginRight: 4 }} />subir minha lista (CSV)</button>}
                 </>
               )}

@@ -132,6 +132,11 @@ export class WebRTCDialerEngine implements DialerEngine {
     try { muted ? this.simple?.mute() : this.simple?.unmute(); } catch (e) { /* ignore */ }
   }
 
+  /** escolhe a saída de som (alto-falante do PC / fone). Só funciona em Chrome/Edge. */
+  async setOutput(deviceId: string) {
+    try { if (deviceId && typeof (this.remoteAudio as any).setSinkId === "function") await (this.remoteAudio as any).setSinkId(deviceId); } catch (e) { /* alguns navegadores não permitem */ }
+  }
+
   /** encerra a sessão e desregistra (ao sair da tela de ligação) */
   async destruir() {
     try { await this.simple?.unregister(); } catch (e) { /* */ }
