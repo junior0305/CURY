@@ -138,6 +138,7 @@ function Dialer({ fila, uid, config, poolMembro, brokerNome, licencaPropria }: {
   const [nomeDesfecho, setNomeDesfecho] = useState("");
   const [tags, setTags] = useState<string[]>([]);
   const [pula, setPula] = useState(0);   // contagem regressiva p/ pular (0 = sem contagem / segurado)
+  const [subFase, setSubFase] = useState<"ligando" | "tocando" | "pulando">("ligando");   // o que mostrar no "discando" p/ o corretor VER o progresso
   const [manual, setManual] = useState("");
   const [mostraManual, setMostraManual] = useState(false);
   const [confirmando, setConfirmando] = useState(false);
@@ -194,6 +195,8 @@ function Dialer({ fila, uid, config, poolMembro, brokerNome, licencaPropria }: {
   }
 
   function onStatus(s: CallStatus) {
+    if (s === "dialing") { setSubFase("ligando"); return; }
+    if (s === "ringing") { setSubFase("tocando"); return; }
     if (s === "connected") {
       conectouRef.current = true;
       setFase("conectado");
@@ -211,6 +214,7 @@ function Dialer({ fila, uid, config, poolMembro, brokerNome, licencaPropria }: {
     conectouRef.current = false; avancandoRef.current = false;
     setAtual(lead || null); setPoolAtual(lead ? null : { id: a.id, nome: a.nome, telefone: a.telefone, regiao: a.regiao }); setAvulso(null);
     setMuted(false); setNota(""); setTags([]);
+    setSubFase("ligando");
     setFase("discando");
     setStats((p) => ({ ...p, discadas: p.discadas + 1 }));
     engine.call({ id: a.id, nome: a.nome, telefone: a.telefone }, { onStatus });
@@ -236,13 +240,14 @@ function Dialer({ fila, uid, config, poolMembro, brokerNome, licencaPropria }: {
   async function pularSemResposta() {
     avancandoRef.current = true;
     limparTimers();
+    setSubFase("pulando");   // flash visível "Ninguém atendeu — próxima" antes de rediscar
     const pa = poolAtualRef.current;
     if (fonteRef.current === "pool" && pa) supabase.rpc("discador_ligou", { p_id: pa.id, p_resultado: "nao_atendeu", p_duracao: 0 }).catch(() => {});
     // hangup num toque (chamada não atendida) às vezes não resolve e travava o avanço.
     // Corre com um teto de 1,5s: desliga se der, mas segue pro próximo de qualquer jeito.
     await Promise.race([engine.hangup().catch(() => {}), new Promise((r) => setTimeout(r, 1500))]);
     setFase("discando");
-    window.setTimeout(() => proximo(), 450);
+    window.setTimeout(() => proximo(), 700);   // 700ms: dá pro corretor VER que ninguém atendeu e vai pro próximo
   }
 
   async function desligar() {
@@ -548,18 +553,41 @@ function Dialer({ fila, uid, config, poolMembro, brokerNome, licencaPropria }: {
             </div>
           )}
 
-          {/* DISCANDO — às cegas, sem nome */}
+          {/* DISCANDO — às cegas, sem nome, MAS com o progresso bem visível */}
           {fase === "discando" && (
             <div className="disc-stage">
-              <div className="disc-radar"><span className="w" /><span className="w" /><span className="w" /><div className="core"><PhoneOutgoing size={30} /></div></div>
+              <div className="disc-radar" style={subFase === "pulando" ? { filter: "grayscale(.4)", opacity: .85 } : undefined}>
+                <span className="w" /><span className="w" /><span className="w" />
+                <div className="core">{subFase === "pulando" ? <SkipForward size={30} /> : <PhoneOutgoing size={30} />}</div>
+              </div>
               <div>
-                <div className="disc-eyebrow">{avulso ? "Ligando" : "Procurando quem atende"}</div>
-                <h2 className="disc-h2" style={{ marginTop: 6 }}>Chamando…</h2>
-                <p className="disc-lead" style={{ marginTop: 8 }}>{avulso ? "Assim que atender, o áudio abre aqui." : "Assim que alguém atender, o cliente aparece com a ficha e o roteiro. Pode deixar — o Comandra pula quem não atende em 25 segundos."}</p>
-                {!avulso && pula > 0 && <div style={{ marginTop: 10, fontSize: 13 }}>⏭️ Pula em <b style={{ color: "var(--cy)" }}>{pula}s</b></div>}
+                <div className="disc-eyebrow">
+                  {avulso ? "Ligando" : <>Ligação <b style={{ color: "var(--ink)" }}>{stats.discadas}</b>{fonte === "meus" ? <> de {fila.length}</> : ""}</>}
+                </div>
+                <h2 className="disc-h2" style={{ marginTop: 6 }}>
+                  {avulso ? "Chamando…"
+                    : subFase === "pulando" ? "Ninguém atendeu ✗"
+                    : subFase === "tocando" ? "Tocando…"
+                    : "Discando o número…"}
+                </h2>
+                <p className="disc-lead" style={{ marginTop: 8 }}>
+                  {avulso ? "Assim que atender, o áudio abre aqui."
+                    : subFase === "pulando" ? "Já estou chamando o próximo cliente da fila — pode aguardar."
+                    : "Quando alguém atender, o cliente aparece aqui com a ficha e o roteiro. Pode deixar — eu ligo um atrás do outro e pulo quem não atende."}
+                </p>
+                {!avulso && subFase !== "pulando" && pula > 0 && (
+                  <div style={{ marginTop: 12, display: "inline-flex", alignItems: "center", gap: 8, background: "color-mix(in srgb,var(--cy) 12%,transparent)", border: "1px solid color-mix(in srgb,var(--cy) 28%,transparent)", borderRadius: 999, padding: "7px 14px", fontSize: 14, fontWeight: 600 }}>
+                    <SkipForward size={15} style={{ color: "var(--cy)" }} /> Ninguém atendeu? Pulo pro próximo em <b style={{ color: "var(--cy)" }}>{pula}s</b>
+                  </div>
+                )}
+                {!avulso && subFase === "pulando" && (
+                  <div style={{ marginTop: 12, display: "inline-flex", alignItems: "center", gap: 8, background: "color-mix(in srgb,var(--am) 16%,transparent)", border: "1px solid color-mix(in srgb,var(--am) 34%,transparent)", borderRadius: 999, padding: "7px 14px", fontSize: 14, fontWeight: 600 }}>
+                    ⏭️ Indo pra próxima ligação…
+                  </div>
+                )}
               </div>
               <div className="disc-ctrls" style={{ gap: 12 }}>
-                {!avulso && <button className="disc-ghost" onClick={() => { avancandoRef.current = true; limparTimers(); engine.hangup().catch(() => {}); window.setTimeout(proximo, 200); }}><SkipForward size={16} /> Pular</button>}
+                {!avulso && <button className="disc-ghost" onClick={() => { avancandoRef.current = true; setSubFase("pulando"); limparTimers(); engine.hangup().catch(() => {}); window.setTimeout(proximo, 250); }}><SkipForward size={16} /> Pular agora</button>}
                 <button className="disc-ghost danger" onClick={encerrar}><Square size={16} /> Parar sessão</button>
               </div>
             </div>
