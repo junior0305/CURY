@@ -8,7 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 const K_ORIGINAL = "cmd_sessao_original";
 const K_COMO = "cmd_entrar_como";
 
-export type EntrarComoInfo = { nome: string; role: string; por: string; log_id: number; desde: string };
+export type EntrarComoInfo = { nome: string; role: string; por: string; porRole?: string; log_id: number; desde: string };
 
 const ler = <T,>(k: string): T | null => { try { const v = localStorage.getItem(k); return v ? (JSON.parse(v) as T) : null; } catch { return null; } };
 
@@ -19,6 +19,9 @@ export async function entrarComo(alvoId: string): Promise<void> {
   const atual = s.session;
   if (!atual) throw new Error("Faça login de novo.");
   if (entrandoComo()) throw new Error("Volte para o seu login antes de entrar como outra pessoa.");
+  // cargo de QUEM está entrando como (enquanto ainda é a sessão dele): ADMIN tem função completa no "entrar como"
+  let porRole = "";
+  try { const uid = atual.user?.id; if (uid) { const { data: p } = await supabase.from("profiles").select("role").eq("id", uid).maybeSingle(); porRole = (p as any)?.role || ""; } } catch { /* */ }
   const { data, error } = await supabase.functions.invoke("entrar-como", { body: { alvo_id: alvoId } });
   const d = data as any;
   if (error || !d?.token_hash) throw new Error(d?.error || (error as any)?.context?.error || error?.message || "Não consegui entrar.");
@@ -26,7 +29,7 @@ export async function entrarComo(alvoId: string): Promise<void> {
   localStorage.setItem(K_ORIGINAL, JSON.stringify({ access_token: atual.access_token, refresh_token: atual.refresh_token }));
   const { error: e2 } = await supabase.auth.verifyOtp({ token_hash: d.token_hash, type: "magiclink" });
   if (e2) { localStorage.removeItem(K_ORIGINAL); throw new Error("Não consegui abrir a sessão: " + e2.message); }
-  localStorage.setItem(K_COMO, JSON.stringify({ nome: d.nome, role: d.role, por: d.por, log_id: d.log_id, desde: new Date().toISOString() }));
+  localStorage.setItem(K_COMO, JSON.stringify({ nome: d.nome, role: d.role, por: d.por, porRole, log_id: d.log_id, desde: new Date().toISOString() }));
   await supabase.rpc("registrar_sessao_como" as any, { p_log: d.log_id });
   window.location.href = "/";
 }
@@ -58,7 +61,9 @@ export function instalarBloqueioEntrarComo() {
   if (fns.__bloqueioComo) return;
   const original = fns.invoke.bind(fns);
   fns.invoke = (nome: string, opts?: any) => {
-    if (entrandoComo()) {
+    const info = entrandoComo();
+    // ADMIN que entra como outro tem função COMPLETA (só o admin faz "entrar como"); diretor continua bloqueado.
+    if (info && info.porRole !== "ADMIN") {
       const body = opts?.body || {};
       const qrPerigoso = nome === "get-whatsapp-qr" && body.method !== "check";
       if (BLOQUEADAS.has(nome) || qrPerigoso) {
