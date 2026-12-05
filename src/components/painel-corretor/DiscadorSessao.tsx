@@ -327,6 +327,7 @@ function Dialer({ fila, uid, config, poolMembro, brokerNome, licencaPropria }: {
       linhaIdRef.current = d.linha_id;
       cfgRef.current = { server: d.server, domain: d.domain, user: d.user, password: d.password };
       try { await (engine as any).destruir?.(); } catch { /* */ }   // re-registra com a credencial da linha emprestada
+      try { await engine.registrar(); } catch { /* registra ANTES de discar: senão a 1ª ligação corre com o registro e trava */ }
       hbTimer.current = window.setInterval(async () => {
         const id = linhaIdRef.current; if (!id) return;
         try {
@@ -386,7 +387,9 @@ function Dialer({ fila, uid, config, poolMembro, brokerNome, licencaPropria }: {
     setConfirmando(false);
     if (!(await ensureMic())) return;
     if (poolMembro) { tentarLinhaEComecar(); return; }   // pega uma linha livre antes de começar
-    sessaoRef.current = true; proximo();
+    sessaoRef.current = true;
+    try { await engine.registrar(); } catch { /* registra ANTES de discar: 1ª ligação já sai pronta */ }
+    proximo();
   }
   function encerrar() { sessaoRef.current = false; limparTimers(); pararEspera(); setAguardando(false); engine.hangup().catch(() => {}); poolBatch.current = []; setFase("idle"); setAtual(null); setAvulso(null); setPoolAtual(null); if (poolMembro) soltarLinha(); }
   function toggleMute() { segurar(); const m = !muted; setMuted(m); engine.setMuted(m); }
