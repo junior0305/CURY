@@ -182,7 +182,7 @@ function Dialer({ fila, uid, config, poolMembro, brokerNome, licencaPropria }: {
     seguroRef.current = false;
     pararPulo();
     if (ringTimer.current) clearTimeout(ringTimer.current);
-    ringTimer.current = window.setTimeout(() => { if (!avancandoRef.current && !seguroRef.current) pularSemResposta(); }, 25000);
+    ringTimer.current = window.setTimeout(() => { if (!avancandoRef.current && !seguroRef.current) apiRef.current.pularSemResposta(); }, 25000);
     setPula(25);
     pulaTimer.current = window.setInterval(() => setPula((p) => (p <= 1 ? 0 : p - 1)), 1000);
   }
@@ -247,7 +247,7 @@ function Dialer({ fila, uid, config, poolMembro, brokerNome, licencaPropria }: {
     // Corre com um teto de 1,5s: desliga se der, mas segue pro próximo de qualquer jeito.
     await Promise.race([engine.hangup().catch(() => {}), new Promise((r) => setTimeout(r, 1500))]);
     setFase("discando");
-    window.setTimeout(() => proximo(), 700);   // 700ms: dá pro corretor VER que ninguém atendeu e vai pro próximo
+    window.setTimeout(() => apiRef.current.proximo(), 700);   // sempre a versão FRESCA de proximo (igual ao "Pular agora" manual, que funciona)
   }
 
   async function desligar() {
@@ -281,6 +281,14 @@ function Dialer({ fila, uid, config, poolMembro, brokerNome, licencaPropria }: {
 
   // ao abrir o desfecho de um lead da LISTA, pré-preenche o nome (corretor confirma/corrige)
   useEffect(() => { if (fase === "desfecho") setNomeDesfecho(poolAtualRef.current?.nome || ""); }, [fase]);
+
+  // REDE DE SEGURANÇA do auto-dial: se ficar preso em "Ninguém atendeu / indo pra próxima"
+  // sem discar o próximo, força o avanço com a versão FRESCA de proximo (o clique manual funciona).
+  useEffect(() => {
+    if (subFase !== "pulando") return;
+    const t = window.setTimeout(() => { if (!seguroRef.current && faseRef.current === "discando") apiRef.current.proximo?.(); }, 2000);
+    return () => clearTimeout(t);
+  }, [subFase]);
 
   // ---- PORTEIRO (bolo de linhas da equipe) ----
   function pararHeartbeat() { if (hbTimer.current) { clearInterval(hbTimer.current); hbTimer.current = null; } }
@@ -423,7 +431,7 @@ function Dialer({ fila, uid, config, poolMembro, brokerNome, licencaPropria }: {
 
   // atalhos de teclado (lê pelos refs pra não ficar stale)
   const apiRef = useRef<any>({});
-  apiRef.current = { desligar, toggleMute, marcar, iniciar: () => setConfirmando(true) };
+  apiRef.current = { desligar, toggleMute, marcar, iniciar: () => setConfirmando(true), proximo, pularSemResposta };
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
