@@ -134,6 +134,7 @@ function Dialer({ fila, uid, config, poolMembro, brokerNome, licencaPropria }: {
   const [bairro, setBairro] = useState<string>("");   // filtro de bairro do pool ("" = todos)
   const [bairros, setBairros] = useState<{ bairro: string; qtde: number }[]>([]);
   const [micOk, setMicOk] = useState(false);                         // microfone liberado
+  const [micErro, setMicErro] = useState("");                        // motivo claro quando não dá pra usar o mic
   const [saidas, setSaidas] = useState<MediaDeviceInfo[]>([]);       // saídas de som (fone/caixa)
   const [saidaSel, setSaidaSel] = useState<string>("");
   const [seconds, setSeconds] = useState(0);
@@ -364,14 +365,26 @@ function Dialer({ fila, uid, config, poolMembro, brokerNome, licencaPropria }: {
   }
   async function ensureMic(): Promise<boolean> {
     if (micOk) return true;
+    // contexto que nem deixa pedir o microfone (navegador de app, http, navegador velho)
+    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+      setMicErro("Este navegador não libera o microfone aqui. Abra o discador pelo Google Chrome (NÃO pelo navegador de dentro do WhatsApp/Instagram) e confira que o endereço começa com “https://”.");
+      return false;
+    }
     try {
       const s = await navigator.mediaDevices.getUserMedia({ audio: true });
       s.getTracks().forEach((t) => t.stop());   // só queríamos a permissão; o motor pega de novo na ligação
-      setMicOk(true);
+      setMicOk(true); setMicErro("");
       carregarSaidas();
       return true;
-    } catch {
-      toast.error("Preciso do microfone pra ligar. Clique no 🔒 ao lado do endereço → Microfone → Permitir, e tente de novo.");
+    } catch (e: any) {
+      const n = e?.name || "";
+      setMicErro(
+        (n === "NotAllowedError" || n === "SecurityError" || n === "PermissionDeniedError")
+          ? "O microfone está BLOQUEADO para este site. Toque no cadeado 🔒 (ou no ⓘ) ao lado do endereço → Microfone → Permitir → recarregue a página."
+        : (n === "NotFoundError" || n === "DevicesNotFoundError")
+          ? "Nenhum microfone encontrado no aparelho. Conecte um fone com microfone (ou habilite o microfone do computador) e tente de novo."
+          : "Não consegui acessar o microfone. Use o Google Chrome atualizado e permita o microfone quando pedir."
+      );
       return false;
     }
   }
@@ -623,6 +636,12 @@ function Dialer({ fila, uid, config, poolMembro, brokerNome, licencaPropria }: {
                     <p className="disc-lead" style={{ marginTop: 8 }}>{continuando ? "Você parou no meio — dá pra seguir de onde parou. Você não escolhe pra quem: só fala quando alguém atende." : fonte === "pool" ? "O Comandra disca a lista da sua equipe sozinho, pula quem não atende, e quando alguém atende e dá certo o contato vira seu cliente na Central. Você não sabe pra quem liga até atender." : "O Comandra disca sozinho pelo navegador, pula quem não atende, e abre o áudio e a ficha do cliente quando alguém atender. Você não sabe pra quem vai ligar até a pessoa atender."}</p>
                   </div>
                   <button className="disc-cta" disabled={!naFonte} onClick={irParaConfirmar}><Play size={18} /> {continuando ? `Continuar · ${naFonte} restantes` : fonte === "pool" ? "Ligar a lista" : "Iniciar sessão automática"}</button>
+                  {micErro && (
+                    <div style={{ maxWidth: 460, display: "flex", gap: 10, alignItems: "flex-start", background: "color-mix(in srgb,var(--rose) 14%,transparent)", border: "1px solid color-mix(in srgb,var(--rose) 34%,transparent)", borderRadius: 12, padding: "11px 14px", fontSize: 13.5, textAlign: "left", lineHeight: 1.5 }}>
+                      <AlertCircle size={18} style={{ color: "var(--rose)", flexShrink: 0, marginTop: 1 }} />
+                      <span><b>Microfone:</b> {micErro}</span>
+                    </div>
+                  )}
                   {licencaPropria && <button className="disc-link" style={{ opacity: .85 }} onClick={() => { setSubindo(true); setCsvResult(null); }}><Upload size={12} style={{ verticalAlign: "-2px", marginRight: 4 }} />subir minha lista (CSV)</button>}
                 </>
               )}
