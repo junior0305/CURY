@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { usePescaLimite } from "@/hooks/usePescaLimite";
 import { mascarar, primeiroNome } from "./util";
 
 const LIXO = new Set(["EQ", "CR", "DISPARO", "FEIRAO", "OFERTA", "ATIVA", "FACEBOOK", "MCMV", "DATTI", "DUDU", "DUDALINA", "GIORGE", "GIORGINA", "LILIANE", "LILI", "JAPA",
@@ -40,14 +41,7 @@ export default function Pescar({ userId, onPegou }: { userId: string; onPegou: (
   }, [areas]);
   const atualReg = regioes.find((r) => r.label === regiao) || null;
 
-  const { data: hoje = 0 } = useQuery<number>({
-    queryKey: ["pescaHoje"], refetchInterval: 20_000,
-    queryFn: async () => {
-      const { count } = await supabase.from("cold_contacts").select("id", { count: "exact", head: true })
-        .eq("claimed_by", userId).gte("claimed_at", new Date(Date.now() - 864e5).toISOString());
-      return count || 0;
-    },
-  });
+  const { limite, hoje } = usePescaLimite(userId);
 
   const carregar = async () => {
     setCarregando(true);
@@ -128,7 +122,7 @@ export default function Pescar({ userId, onPegou }: { userId: string; onPegou: (
             <div className="big"><button className="btn" type="button" onClick={passar} disabled={ocupado}>Passar</button><button className="btn pri" type="button" onClick={pegar} disabled={ocupado}>Pegar 🎣</button></div>
           </>}
       </div>
-      <p className="hint">Você pegou {hoje} hoje. Quem você pega fica nos seus clientes e entra na régua de toques.</p>
+      <p className="hint">Você pegou {hoje} de {limite} hoje. Quem você pega fica nos seus clientes e entra na régua de toques.</p>
     </>
   );
 }

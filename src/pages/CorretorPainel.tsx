@@ -17,6 +17,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchLeadsForDashboard, updateLeadStatus, setLeadNegotiating, registerContactAttempt, undoContactAttempt, setLeadReturnDate } from "@/integrations/supabase/leads";
 import { fetchLeadNotes, addLeadNote, waLink } from "@/integrations/supabase/atender";
+import { usePescaLimite } from "@/hooks/usePescaLimite";
 import { DisparoCorretor } from "@/components/broker/DisparoCorretor";
 import MetaCascata from "@/components/manager-v10/MetaCascata";
 import type { Lead, LeadStatus, LostReason } from "@/types/lead";
@@ -506,14 +507,7 @@ const CorretorPainel = () => {
   const regiaoAtual = regioes.find((r) => r.label === regiaoSel) || null;
   const totalPool = regioes.reduce((s, r) => s + r.count, 0);
 
-  const { data: pescaHoje = 0 } = useQuery<number>({
-    queryKey: ["pescaHoje"], enabled: mode === "pescar" && !!user, refetchInterval: 20000,
-    queryFn: async () => {
-      const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
-      const { count } = await supabase.from("cold_contacts").select("id", { count: "exact", head: true }).eq("claimed_by", user!.id).gte("claimed_at", since);
-      return count || 0;
-    },
-  });
+  const { limite: pescaLimite, hoje: pescaHoje } = usePescaLimite(user?.id, mode === "pescar");
 
   // CARROSSEL: um candidato por vez (não pega até "Pegar"). Passar = skip (não volta 7d).
   const [fila, setFila] = useState<any[]>([]);
@@ -1004,7 +998,7 @@ const CorretorPainel = () => {
                   <div>
                     <span className="l-badge urgent">🎣 Bolsa de oportunidades</span>
                     <h2 className="lead-title" style={{ marginTop: 6 }}>Pescar leads frios</h2>
-                    <p className="lead-sub">Pegue leads do pool da equipe. Limitado a 50 leads por dia. Sem WhatsApp conectado obrigatório — você fala pelo seu WhatsApp pessoal.</p>
+                    <p className="lead-sub">Pegue leads do pool da equipe. Limitado a {pescaLimite} leads por dia. Sem WhatsApp conectado obrigatório — você fala pelo seu WhatsApp pessoal.</p>
                   </div>
                 </div>
                 <div style={{ fontSize: 12, fontWeight: 700, color: "var(--faint)", textTransform: "uppercase", letterSpacing: ".05em", margin: "14px 0 6px" }}>Escolha a região do pool</div>
@@ -1014,15 +1008,15 @@ const CorretorPainel = () => {
                     <span key={r.label} className={`q-tag${regiaoSel === r.label ? " on" : ""}`} onClick={() => setRegiaoSel(r.label)}>{r.label} ({r.count})</span>
                   ))}
                 </div>
-                <div style={{ marginTop: 12, fontSize: 12.5, color: "var(--muted)" }}>Pescados hoje: <b style={{ color: "var(--accent)" }}>{pescaHoje}/50</b>{regiaoAtual ? <> · {regiaoAtual.label}: <b>{regiaoAtual.count}</b> no pool</> : null}</div>
+                <div style={{ marginTop: 12, fontSize: 12.5, color: "var(--muted)" }}>Pescados hoje: <b style={{ color: "var(--accent)" }}>{pescaHoje}/{pescaLimite}</b>{regiaoAtual ? <> · {regiaoAtual.label}: <b>{regiaoAtual.count}</b> no pool</> : null}</div>
               </div>
 
               {/* CARROSSEL: um nome por vez → Pegar ou Passar */}
               <div className="card" style={{ marginTop: 12 }}>
-                {pescaHoje >= 50 ? (
+                {pescaHoje >= pescaLimite ? (
                   <div style={{ textAlign: "center", padding: "32px 12px", color: "var(--muted)" }}>
                     <div style={{ fontSize: 32 }}>✋</div>
-                    <div style={{ fontWeight: 800, fontSize: 16, marginTop: 8, color: "var(--text)" }}>Limite de 50 leads hoje atingido</div>
+                    <div style={{ fontWeight: 800, fontSize: 16, marginTop: 8, color: "var(--text)" }}>Limite de {pescaLimite} leads hoje atingido</div>
                     <div style={{ fontSize: 13, marginTop: 4 }}>Trabalha os que você pegou e volta amanhã.</div>
                   </div>
                 ) : carregandoFila && !atual ? (
