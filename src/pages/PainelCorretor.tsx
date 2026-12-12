@@ -106,9 +106,23 @@ export default function PainelCorretor() {
     for (const t of tarefasAbertas) if (t.leadId && !m.has(t.leadId)) m.set(t.leadId, t); // já vem da mais próxima para a mais distante
     return m;
   }, [tarefasAbertas]);
+  // 12/12: QUALQUER ação do corretor no lead (lead_acoes) conta como toque e como "mexeu hoje"
+  const { data: acoes = [] } = useQuery<{ lead_id: string; quando: string }[]>({
+    queryKey: ["pcAcoesLista", ids.join(",")], enabled: ids.length > 0, refetchInterval: 60_000,
+    queryFn: async () => {
+      const { data } = await (supabase as any).from("lead_acoes").select("lead_id, quando").in("lead_id", ids).gte("quando", new Date(Date.now() - 45 * 864e5).toISOString());
+      return (data as any) || [];
+    },
+  });
   const porLead = useMemo(() => {
     const m = new Map<string, { dias: Set<string>; ult: string | null; hoje: boolean }>();
     const hoje = diaSP(Date.now());
+    for (const a of acoes) {
+      const c = m.get(a.lead_id) || { dias: new Set<string>(), ult: null, hoje: false };
+      c.dias.add(diaSP(a.quando));
+      if (diaSP(a.quando) === hoje) c.hoje = true;
+      m.set(a.lead_id, c);
+    }
     for (const n of notas) {
       const c = m.get(n.lead_id) || { dias: new Set<string>(), ult: null, hoje: false };
       if (n.content.startsWith(PREFIXO_TENTATIVA)) c.dias.add(diaSP(n.created_at));
@@ -117,7 +131,7 @@ export default function PainelCorretor() {
       m.set(n.lead_id, c);
     }
     return m;
-  }, [notas]);
+  }, [notas, acoes]);
 
   const { data: trilha } = useQuery<any>({
     queryKey: ["pcTrilha", uid], enabled: !!uid, refetchInterval: 120_000,

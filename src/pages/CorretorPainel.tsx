@@ -190,8 +190,21 @@ const CorretorPainel = () => {
       return (data as any[]) || [];
     },
   });
+  // 12/12: QUALQUER ação do corretor no lead (lead_acoes: nota, tentativa, tarefa, etiqueta, fase, WhatsApp...) conta como toque
+  const { data: acoesRegua = [] } = useQuery<{ lead_id: string; quando: string }[]>({
+    queryKey: ["painelAcoesRegua", idsRegua.join(",")], enabled: idsRegua.length > 0, refetchInterval: 60000,
+    queryFn: async () => {
+      const desde = new Date(Date.now() - 45 * 864e5).toISOString();
+      const { data } = await (supabase as any).from("lead_acoes").select("lead_id, quando").in("lead_id", idsRegua).gte("quando", desde);
+      return (data as any[]) || [];
+    },
+  });
   const porLead = useMemo(() => {
     const m = new Map<string, { dias: Set<string>; ultConversa: string | null }>();
+    for (const a of acoesRegua) {
+      const cur = m.get(a.lead_id) || { dias: new Set<string>(), ultConversa: null };
+      cur.dias.add(diaSP(a.quando)); m.set(a.lead_id, cur);
+    }
     for (const n of notasRegua) {
       const cur = m.get(n.lead_id) || { dias: new Set<string>(), ultConversa: null };
       if (ehTentativa(n.content)) cur.dias.add(diaSP(n.created_at));
@@ -199,7 +212,7 @@ const CorretorPainel = () => {
       m.set(n.lead_id, cur);
     }
     return m;
-  }, [notasRegua]);
+  }, [notasRegua, acoesRegua]);
 
   const esperando = (l: Lead) => respostaReal(l) && (!l.lastBrokerWhatsappAt || new Date(l.lastLeadResponseAt) > new Date(l.lastBrokerWhatsappAt));
 
@@ -207,7 +220,7 @@ const CorretorPainel = () => {
   const reguaDe = (l: Lead) => {
     if (l.source !== "cold_pool" || diaSP(l.createdAt) < REGUA_DESDE) return null;
     if (respostaReal(l) || RESPONDEU_STATUS.has(l.status) || l.status === "ABANDONED") return null;
-    const hoje = diaSP(Date.now()); const pesca = diaSP(l.createdAt);
+    const hoje = diaSP(Date.now()); const pesca = diaSP(l.reguaDesde || l.createdAt);
     const dias = [...(porLead.get(l.id)?.dias ?? new Set<string>())].filter((d) => d >= pesca);
     const feitos = Math.min(4, dias.length);
     const tocouHoje = dias.includes(hoje);

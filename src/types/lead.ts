@@ -91,6 +91,7 @@ export interface Lead {
   lastInteractionAt: string;
   lastLeadResponseAt: string | null;
   lastBrokerWhatsappAt: string | null;
+  reguaDesde?: string | null;          // 12/12: régua do pescar recomeça daqui (lead devolvido)
   exclusionReason: ExclusionReason;
   // Campos MCMV
   rendaDeclarada: string | null;       // Vem do formulário Facebook (opcional)
