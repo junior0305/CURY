@@ -21,6 +21,7 @@ import { getSegunda } from "@/hooks/usePeriodo";
 import { atendido } from "@/lib/situacaoLead";
 import RaioXPlantaoDrawer from "@/components/manager-v10/RaioXPlantaoDrawer";
 import RendimentoEquipe from "@/components/equipe/RendimentoEquipe";
+import AgendaEquipe from "@/components/equipe/AgendaEquipe";
 import CadastrarCorretor from "@/components/manager-v10/CadastrarCorretor";
 import Candidatos from "@/components/recrutamento/Candidatos";
 import SaudeTropa from "@/components/recrutamento/SaudeTropa";
@@ -35,7 +36,8 @@ const haCurto = (ms: number) => { const h = ms / 36e5; return h < 1 ? `${Math.ma
 
 type FT = "todos" | "stand" | "pedindo" | "atend" | "livre" | "semcheckin" | "pausado";
 
-export default function TropaV4({ gerenteId, embutido = false }: { gerenteId?: string; embutido?: boolean } = {}) {
+export type ModoTropa = "plantao" | "contratacao" | "gestao" | "rendimento" | "hoje";
+export default function TropaV4({ gerenteId, embutido = false, modoExterno }: { gerenteId?: string; embutido?: boolean; modoExterno?: ModoTropa } = {}) {
   const { session } = useAuth();
   const { mode, toggle } = useTheme();
   const qc = useQueryClient();
@@ -45,9 +47,10 @@ export default function TropaV4({ gerenteId, embutido = false }: { gerenteId?: s
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [sp] = useSearchParams();
   const modoUrl = sp.get("modo");
-  const [modo, setModo] = useState<"plantao" | "contratacao" | "gestao" | "rendimento">(
-    modoUrl === "contratacao" || modoUrl === "gestao" || modoUrl === "rendimento" ? modoUrl : "plantao"
+  const [modoLocal, setModo] = useState<ModoTropa>(
+    modoUrl === "contratacao" || modoUrl === "gestao" || modoUrl === "rendimento" || modoUrl === "hoje" ? modoUrl : "plantao"
   );
+  const modo: ModoTropa = modoExterno ?? modoLocal;   // 14/12: dentro do super, a aba vem da faixa de cima
   const como = gerente !== session?.user?.id ? gerente : null;
   loadFonts();
 
@@ -272,8 +275,8 @@ export default function TropaV4({ gerenteId, embutido = false }: { gerenteId?: s
       <main className="shell2 tv-main">
         <header className="tv-top">
           <div>
-            <h1>Tropa &amp; Plantão <span className="tv-mode">{modo === "plantao" ? "Modo Plantão · tempo real" : modo === "contratacao" ? "Funil de Contratação" : modo === "rendimento" ? "Rendimento da Equipe" : "Gestão & Estratégia"}</span></h1>
-            <p>{modo === "plantao" ? "Plantão ao vivo: check-in, ociosidade e o lead que cada corretor está segurando agora." : modo === "contratacao" ? "Esteira de recrutamento: do formulário de contratação até virar corretor." : modo === "rendimento" ? "Onde cada corretor trava na esteira dos últimos 30 dias: plantão → lead → atendeu → visita → pasta." : "SLA real, semana a semana e risco de churn da equipe."}</p>
+            {!modoExterno && <h1>Tropa &amp; Plantão <span className="tv-mode">{modo === "plantao" ? "Plantão agora · tempo real" : modo === "contratacao" ? "Contratação" : modo === "rendimento" ? "Rendimento da equipe" : modo === "hoje" ? "Equipe hoje" : "Gestão"}</span></h1>}
+            {!modoExterno && <p>{modo === "plantao" ? "Plantão ao vivo: check-in, ociosidade e o lead que cada corretor está segurando agora." : modo === "contratacao" ? "Esteira de recrutamento: do formulário de contratação até virar corretor." : modo === "rendimento" ? "Onde cada corretor trava na esteira dos últimos 30 dias: plantão → lead → atendeu → visita → pasta." : modo === "hoje" ? "Agenda de visitas da semana e pastas por etapa." : "SLA real, semana a semana e risco de churn da equipe."}</p>}
             <div className="tv-agora">
               <span className="tv-agora-lbl">● Dados de agora:</span>
               <span className="tv-badge"><span className="tv-dot azul" /> <b>{noStand} no stand</b> (check-in)</span>
@@ -285,14 +288,16 @@ export default function TropaV4({ gerenteId, embutido = false }: { gerenteId?: s
           </div>
         </header>
 
+        {!modoExterno && (
         <div className="tv-modos">
-          <button className={`tv-modo${modo === "plantao" ? " on" : ""}`} onClick={() => setModo("plantao")}><span>🛰️</span> Modo Plantão <small>tempo real</small></button>
-          <button className={`tv-modo${modo === "gestao" ? " on" : ""}`} onClick={() => setModo("gestao")}><span>📈</span> Gestão &amp; Estratégia <small>SLA · WoW · churn</small></button>
-          <button className={`tv-modo${modo === "rendimento" ? " on" : ""}`} onClick={() => setModo("rendimento")}><span>🏭</span> Rendimento da equipe <small>onde cada um trava</small></button>
-          <button className={`tv-modo${modo === "contratacao" ? " on" : ""}`} onClick={() => setModo("contratacao")}><span>🧩</span> Funil de Contratação <small>recrutamento</small></button>
-        </div>
+          <button className={`tv-modo${modo === "gestao" ? " on" : ""}`} onClick={() => setModo("gestao")}>Gestão <small>SLA · semana · churn</small></button>
+          <button className={`tv-modo${modo === "hoje" ? " on" : ""}`} onClick={() => setModo("hoje")}>Equipe hoje <small>agenda · pastas</small></button>
+          <button className={`tv-modo${modo === "plantao" ? " on" : ""}`} onClick={() => setModo("plantao")}>Plantão agora <small>tempo real</small></button>
+          <button className={`tv-modo${modo === "rendimento" ? " on" : ""}`} onClick={() => setModo("rendimento")}>Rendimento <small>onde cada um trava</small></button>
+          <button className={`tv-modo${modo === "contratacao" ? " on" : ""}`} onClick={() => setModo("contratacao")}>Contratação <small>recrutamento</small></button>
+        </div>)}
 
-        {modo === "contratacao" ? (
+        {modo === "hoje" ? <AgendaEquipe donoId={gerente} /> : modo === "contratacao" ? (
           <>
             {/* capacidade / vagas */}
             <div className="tv-vagas">
@@ -525,6 +530,22 @@ export default function TropaV4({ gerenteId, embutido = false }: { gerenteId?: s
 
 export const TROPA_CSS_REF = () => CSS;
 const CSS = `
+.tvx{--cv-surface:var(--card);--cv-border:var(--bd);--cv-text-main:var(--tx);--cv-text-muted:var(--tm);--cv-text-dim:var(--td)}
+.tvx .re,.tvx .ae,.tvx .plt,.tvx .rp{font-family:Archivo,system-ui,sans-serif;color:var(--tx)}
+.tvx .re .re-mo,.tvx .plt-kpi,.tvx .rp-kpi{background:var(--card);border:1px solid var(--bd);border-top:3px solid #38BDF8;border-radius:14px}
+.tvx .re .re-mo .v,.tvx .plt-kpi b,.tvx .rp-kpi b,.tvx .ae .ae-day .n,.tvx .ae .ae-pr b{font-family:"JetBrains Mono",monospace;font-weight:900}
+.tvx .re .re-mo .k,.tvx .plt-kpi span,.tvx .rp-kpi span{font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--tm)}
+.tvx .re .re-mo.on{border-color:#0EA5E9;box-shadow:0 0 0 2px rgba(14,165,233,.25)}
+.tvx .re .re-p,.tvx .ae .ae-p,.tvx .ae .ae-box,.tvx .rp-box,.tvx .plt-tab{background:var(--card);border:1px solid var(--bd);border-radius:14px}
+.tvx .plt-tab th,.tvx .rp-tab th{font-size:11px;font-weight:800;color:var(--tm);opacity:1;background:color-mix(in srgb,var(--cgbg) 55%,var(--card))}
+.tvx .plt-tab td,.tvx .rp-tab td{border-top:1px solid var(--bds);color:var(--tx)}
+.tvx .ae .ae-day{background:var(--surf);border-color:var(--bd)}
+.tvx .ae .ae-day.on{background:#0EA5E9;border-color:#0EA5E9}
+.tvx .ae .ae-seg{background:var(--surf);border-color:var(--bd)}
+.tvx .ae .ae-seg button.on,.tvx .rp-per button.on{background:#0EA5E9;color:#fff;border-color:#0EA5E9}
+.tvx .ae .ae-ev{background:var(--sub)}
+.tvx .ae .ae-nav button,.tvx .plt-btn,.tvx .re .re-acts button:not(.pri),.tvx .re .re-fechar{background:var(--surf);border-color:var(--bd);color:var(--tx)}
+.tvx .re .re-dica{background:var(--card);border-color:var(--bd)}
 .tvx.tv-emb .shell2.tv-main{padding:0 0 60px;zoom:1;max-width:none;margin:0;overflow:visible;height:auto;min-height:0}
 .tvx.tv-emb .tv-top{position:static}
 .tvx.tvx-dark{--cgbg:#070B14;--surf:#0E1626;--card:#131E33;--sub:#192640;--bd:#233558;--bds:#1A2844;--tx:#F8FAFC;--tm:#94A3B8;--td:#64748B}

@@ -43,8 +43,9 @@ const tempo = (m: number | null) => (m == null ? "—" : m < 60 ? `${m} min` : m
 const inicioMes = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); };
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
-export default function RecrutamentoPainel({ como }: { como?: string | null }) {
-  const [per, setPer] = useState<"mes" | "30">("mes");
+export default function RecrutamentoPainel({ como, periodo }: { como?: string | null; periodo?: "mes" | "30" }) {
+  const [perLocal, setPer] = useState<"mes" | "30">("mes");
+  const per = periodo ?? perLocal;   // 14/12: quando a tela de cima controla o período, some o seletor daqui
   const de = per === "mes" ? iso(inicioMes()) : iso(new Date(Date.now() - 30 * 864e5));
   const { data, isLoading } = useQuery({
     queryKey: ["recrutamento-painel", como ?? null, de],
@@ -68,10 +69,10 @@ export default function RecrutamentoPainel({ como }: { como?: string | null }) {
     <section className="rp"><style>{CSS}</style>
       <div className="rp-top">
         <h3>Recrutamento</h3>
-        <div className="rp-per">
+        {periodo ? null : <div className="rp-per">
           <button type="button" className={per === "mes" ? "on" : ""} aria-pressed={per === "mes"} onClick={() => setPer("mes")}>Este mês</button>
           <button type="button" className={per === "30" ? "on" : ""} aria-pressed={per === "30"} onClick={() => setPer("30")}>Últimos 30 dias</button>
-        </div>
+        </div>}
       </div>
       {isLoading || !data ? <span className="rp-m">Carregando…</span> : (
         <>
