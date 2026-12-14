@@ -35,11 +35,12 @@ const haCurto = (ms: number) => { const h = ms / 36e5; return h < 1 ? `${Math.ma
 
 type FT = "todos" | "stand" | "pedindo" | "atend" | "livre" | "semcheckin" | "pausado";
 
-export default function TropaV4() {
+export default function TropaV4({ gerenteId, embutido = false }: { gerenteId?: string; embutido?: boolean } = {}) {
   const { session } = useAuth();
   const { mode, toggle } = useTheme();
   const qc = useQueryClient();
-  const gerente = useEffectiveManagerId() ?? session?.user?.id ?? "";
+  const efetivo = useEffectiveManagerId();
+  const gerente = gerenteId ?? efetivo ?? session?.user?.id ?? "";
   const [ft, setFt] = useState<FT>("todos");
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [sp] = useSearchParams();
@@ -264,9 +265,9 @@ export default function TropaV4() {
   };
 
   return (
-    <div className={`mgr10 app2 tvx ${mode === "light" ? "tvx-light" : "tvx-dark"}`}>
+    <div className={`${embutido ? "tv-emb" : "mgr10 app2"} tvx ${mode === "light" ? "tvx-light" : "tvx-dark"}`}>
       <style>{CSS}</style>
-      <RailV10 atual={"time" as any} sub={`${tropa.length} corretores`} mode={mode} toggle={toggle} />
+      {!embutido && <RailV10 atual={"time" as any} sub={`${tropa.length} corretores`} mode={mode} toggle={toggle} />}
 
       <main className="shell2 tv-main">
         <header className="tv-top">
@@ -522,7 +523,10 @@ export default function TropaV4() {
   );
 }
 
+export const TROPA_CSS_REF = () => CSS;
 const CSS = `
+.tvx.tv-emb .shell2.tv-main{padding:0 0 60px;zoom:1;max-width:none;margin:0;overflow:visible;height:auto;min-height:0}
+.tvx.tv-emb .tv-top{position:static}
 .tvx.tvx-dark{--cgbg:#070B14;--surf:#0E1626;--card:#131E33;--sub:#192640;--bd:#233558;--bds:#1A2844;--tx:#F8FAFC;--tm:#94A3B8;--td:#64748B}
 .tvx.tvx-light{--cgbg:#EEF2F8;--surf:#FFFFFF;--card:#FFFFFF;--sub:#EDF1F7;--bd:#D7DFEC;--bds:#E6ECF4;--tx:#0F1B2D;--tm:#5B6B80;--td:#8A97A8}
 .tvx .shell2.tv-main{background:var(--cgbg);color:var(--tx);font-family:Archivo,system-ui,sans-serif;padding:0 32px 90px;zoom:1.08}

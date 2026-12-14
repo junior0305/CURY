@@ -5,13 +5,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/components/AuthProvider";
-import TimeTab from "@/components/manager-v10/TimeTab";
+import TropaV4, { TROPA_CSS_REF } from "@/pages/manager-v10/TropaV4";
+import { useTheme } from "@/contexts/ThemeContext";
 import CadastrarGerente from "@/components/superintendente/CadastrarGerente";
 import CadastrarCorretor from "@/components/manager-v10/CadastrarCorretor";
 import { useConsolidadoSuper } from "@/hooks/useConsolidadoSuper";
 import { useEscopoSuper } from "./escopo";
 import { usePeriodoSuper } from "./Periodo";
-import "@/styles/cockpit-gerente.css";
 import { enviarPeloMeuChip } from "@/hooks/useCobrarPessoa";
 
 const nf = (n: number) => (n ?? 0).toLocaleString("pt-BR");
@@ -19,6 +19,7 @@ const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
 
 export default function Tropa({ superId }: { superId: string }) {
   const qc = useQueryClient();
+  const { mode } = useTheme();
   const { session } = useAuth();
   const p = usePeriodoSuper("7d");
   const { supers, carregando } = useEscopoSuper(superId, p.dias);
@@ -86,346 +87,133 @@ export default function Tropa({ superId }: { superId: string }) {
     await enviarPeloMeuChip({ paraId: gerenteId, rotulo: gerenteNome, mensagem: texto, motivo: "alinhamento_equipe" });
   }
 
+  const COLS_EQ = "minmax(0,1.3fr) repeat(9,minmax(0,0.7fr)) 170px";
+  const COLS_CO = "minmax(0,1.4fr) minmax(0,1fr) repeat(4,minmax(0,0.7fr)) 120px";
+  const gSel = gerentes.find((g) => g.id === ger);
+
   return (
-    <div className="cockpit-v3">
-      {/* ── CABEÇALHO DO COCKPIT NO PADRÃO EXECUTIVO ── */}
-      <header className="cockpit-v3-header">
-        <div className="cockpit-v3-title">
-          <h1>Gestão de Equipes & Tropa</h1>
-          <p>
-            {ger === "geral"
-              ? `Superintendência · Visão consolidada de todas as equipes · ${p.texto}`
-              : `Superintendência · Visualizando equipe de ${gerentes.find((g) => g.id === ger)?.nome ?? "Gerente"}`}
-          </p>
-        </div>
-
-        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-          <button
-            type="button"
-            className="btn-queima-primario"
-            style={{ background: "var(--cv-brand)", color: "#fff", boxShadow: "none" }}
-            onClick={() => setModalGerenteAberto(true)}
-          >
-            <span>👔</span> + Cadastrar Gerente
+    <div className={`tvx tv-emb ${mode === "light" ? "tvx-light" : "tvx-dark"}`}>
+      <style>{TROPA_CSS_REF()}</style>
+      <style>{SUPER_CSS}</style>
+      <div className="shell2 tv-main">
+        {/* ── SELETOR DE EQUIPE (o que o super tem a mais que o gerente) ── */}
+        <div className="tvs-sel">
+          <span className="tvs-sel-l">Equipe</span>
+          <button type="button" className={`tv-pill${ger === "geral" ? " on" : ""}`} onClick={() => setGer("geral")}>
+            Todas as equipes <i>{tot.cor}</i>
           </button>
-          <button
-            type="button"
-            className="btn-queima-secundario"
-            onClick={() => setModalCorretorAberto(true)}
-          >
-            <span>👤</span> + Cadastrar Corretor
-          </button>
-
-          {ger === "geral" && (
-            <div className="periodo-bar-v3">
-              {(["hoje", "7d", "30d"] as const).map((k) => (
-                <button
-                  key={k}
-                  type="button"
-                  className={`periodo-btn-v3 ${p.per === k ? "active" : ""}`}
-                  onClick={() => p.setPer(k)}
-                >
-                  {k === "hoje" ? "Hoje" : k === "7d" ? "7 dias" : "Mês"}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      </header>
-
-      {/* 29/10: Equipe hoje (agenda) + Rendimento da Equipe de todas as equipes; some quando abre uma equipe (o TimeTab tem as mesmas abas) */}
-      {ger === "geral" ? <EquipeTopo donoId={superId} /> : null}
-
-      {/* ── SELETOR DE EQUIPE EM PÍLULAS ── */}
-      <div className="origem-pills-bar-v3">
-        <button
-          type="button"
-          className={`origem-pill-btn-v3 ${ger === "geral" ? "active" : ""}`}
-          onClick={() => setGer("geral")}
-        >
-          🌐 Todas as Equipes <span className="mono">{tot.cor} corretores</span>
-        </button>
-        {gerentes.map((g) => (
-          <button
-            key={g.id}
-            type="button"
-            className={`origem-pill-btn-v3 ${ger === g.id ? "active" : ""}`}
-            onClick={() => setGer(g.id)}
-          >
-            👔 {g.nome} <span className="mono">{g.corretores} corr · {g.online} on</span>
-          </button>
-        ))}
-      </div>
-
-      {ger !== "geral" ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <button
-              type="button"
-              className="btn-queima-secundario"
-              onClick={() => setGer("geral")}
-            >
-              ← Voltar para Todas as Equipes
+          {gerentes.map((g) => (
+            <button key={g.id} type="button" className={`tv-pill${ger === g.id ? " on" : ""}`} onClick={() => setGer(g.id)}>
+              {g.nome} <i>{g.corretores}</i>
             </button>
-            <span style={{ fontSize: 13, color: "var(--cv-text-muted)" }}>
-              Gerente: <b>{gerentes.find((g) => g.id === ger)?.nome}</b>
-            </span>
-          </div>
-          <TimeTab key={ger} managerId={ger} />
+          ))}
+          <span className="tvs-sel-acts">
+            <button type="button" className="tv-addcorr" onClick={() => setModalGerenteAberto(true)}>+ Cadastrar gerente</button>
+            {ger === "geral" && <button type="button" className="tv-addcorr" onClick={() => setModalCorretorAberto(true)}>+ Cadastrar corretor</button>}
+          </span>
         </div>
-      ) : carregando ? (
-        <div style={{ padding: 40, textAlign: "center", color: "var(--cv-text-muted)" }}>
-          Somando as equipes da superintendência…
-        </div>
-      ) : (
-        <>
-          {/* ── PLACAR HERO CONSOLIDADO DA TROPA ── */}
-          <section className="hero-placar-v3">
-            <div className="kpi-card-v3">
-              <span className="kpi-title-v3">Corretores na Tropa</span>
-              <div className="kpi-val-v3 mono" style={{ fontSize: 26, color: "var(--cv-text-main)" }}>
-                {tot.cor}
-              </div>
-              <span className="kpi-sub-v3">
-                <b style={{ color: "var(--cv-green)" }}>{tot.on} online agora</b> · {gerentes.length} equipes
-              </span>
-            </div>
 
-            <div className="kpi-card-v3">
-              <span className="kpi-title-v3">Plantão Presencial</span>
-              <div className="kpi-val-v3 mono" style={{ fontSize: 26, color: "var(--cv-text-main)" }}>
-                {tot.pl}
-              </div>
-              <span className="kpi-sub-v3">
-                corretores em plantão hoje · <b className="mono">{tot.plS}</b> na semana
-              </span>
+        {ger !== "geral" ? (
+          <>
+            <div className="tvs-aviso">
+              <span>Você está vendo a <b>equipe de {gSel?.nome ?? "Gerente"}</b> exatamente como o gerente vê.</span>
+              <button type="button" className="tv-pill" onClick={() => setGer("geral")}>← Voltar para todas as equipes</button>
             </div>
-
-            <div className="kpi-card-v3">
-              <span className="kpi-title-v3">Leads Recebidos</span>
-              <div className="kpi-val-v3 mono" style={{ fontSize: 26, color: "var(--cv-text-main)" }}>
-                {tot.leads}
+            <TropaV4 key={ger} gerenteId={ger} embutido />
+          </>
+        ) : (
+          <>
+            <header className="tv-top">
+              <div>
+                <h1>Tropa &amp; Plantão <span className="tv-mode">Todas as equipes</span></h1>
+                <p>Superintendência · soma das equipes · {p.texto}. Clique numa equipe para ver a tela do gerente.</p>
+                <div className="tv-agora">
+                  <span className="tv-agora-lbl">Período:</span>
+                  {(["hoje", "7d", "30d"] as const).map((k) => (
+                    <button key={k} type="button" className={`tv-pill${p.per === k ? " on" : ""}`} onClick={() => p.setPer(k)}>
+                      {k === "hoje" ? "Hoje" : k === "7d" ? "7 dias" : "Mês"}
+                    </button>
+                  ))}
+                  <span className="tv-badge"><span className="tv-dot verde" /> <b>{tot.on} logados</b> no CRM</span>
+                  <span className="tv-badge"><span className="tv-dot azul" /> <b>{tot.pl} no plantão</b> hoje</span>
+                </div>
               </div>
-              <span className="kpi-sub-v3">
-                {tot.cart} em carteira · <b style={{ color: "var(--cv-brand)" }}>{pct(tot.conv, tot.cart)}%</b> em conversa
-              </span>
-            </div>
+            </header>
 
-            <div className="kpi-card-v3 destaque">
-              <span className="kpi-title-v3">Vendas Confirmadas</span>
-              <div className="kpi-val-v3 mono" style={{ fontSize: 26, color: "var(--cv-brand)" }}>
-                {tot.vendas} un
-              </div>
-              <span className="kpi-sub-v3">
-                <b className="mono" style={{ color: "var(--cv-text-main)" }}>{tot.visitas}</b> visitas comparecidas
-              </span>
-            </div>
-          </section>
+            {carregando ? (
+              <div className="tv-vazio">Somando as equipes da superintendência…</div>
+            ) : (
+              <>
+                <section className="tv-cards">
+                  <article className="tv-card azul"><div className="tv-card-h"><span>Corretores na tropa</span></div><div className="tv-val"><b className="azul">{nf(tot.cor)}</b><i>corretores</i></div><div className="tv-card-f">{tot.on} online agora · {gerentes.length} equipes</div></article>
+                  <article className="tv-card roxoC"><div className="tv-card-h"><span>Plantão presencial</span></div><div className="tv-val"><b className="roxo">{nf(tot.pl)}</b><i>hoje</i></div><div className="tv-card-f">{nf(tot.plS)} na semana</div></article>
+                  <article className="tv-card azul"><div className="tv-card-h"><span>Leads recebidos</span></div><div className="tv-val"><b>{nf(tot.leads)}</b><i>leads</i></div><div className="tv-card-f">{nf(tot.cart)} em carteira · {pct(tot.conv, tot.cart)}% em conversa</div></article>
+                  <article className="tv-card verde"><div className="tv-card-h"><span>Vendas confirmadas</span></div><div className="tv-val"><b className="verde">{nf(tot.vendas)}</b><i>un</i></div><div className="tv-card-f">{nf(tot.visitas)} visitas comparecidas</div></article>
+                </section>
 
-          {/* ── TABELA 1: RAIO-X COMPARATIVO DE EQUIPES ── */}
-          <section className="tropa-section-v3">
-            <div className="tropa-header-v3">
-              <div className="tropa-title-v3">
-                <h2>🏢 Raio-X Comparativo de Equipes</h2>
-                <span>Produtividade, presença e conversão de cada equipe da sua superintendência</span>
-              </div>
-            </div>
-
-            <div className="tropa-table-container-v3">
-              <table className="tropa-table-v3">
-                <thead>
-                  <tr>
-                    <th>Equipe (Gerente)</th>
-                    <th style={{ textAlign: "center" }}>Corretores</th>
-                    <th style={{ textAlign: "center" }}>Online</th>
-                    <th style={{ textAlign: "center" }}>Plantão Hoje</th>
-                    <th style={{ textAlign: "center" }}>Plantão Sem.</th>
-                    <th style={{ textAlign: "center" }}>Leads</th>
-                    <th style={{ textAlign: "center" }}>Carteira</th>
-                    <th style={{ textAlign: "center" }}>Em Conversa</th>
-                    <th style={{ textAlign: "center" }}>Visitas</th>
-                    <th style={{ textAlign: "center" }}>Vendas</th>
-                    <th style={{ textAlign: "right" }}>Ações</th>
-                  </tr>
-                </thead>
-                <tbody>
+                <h2 className="tvs-h2">Comparativo de equipes <span>· só o super vê · clique para abrir a equipe</span></h2>
+                <div className="tv-panel tvs-scroll"><div className="tv-tbl" style={{ minWidth: 1050 }}>
+                  <div className="tv-tr tv-th" style={{ gridTemplateColumns: COLS_EQ }}>
+                    <span>Equipe (gerente)</span><span className="r">Corretores</span><span className="r">Online</span><span className="r">Plantão hoje</span><span className="r">Plantão sem.</span><span className="r">Leads</span><span className="r">Carteira</span><span className="r">Em conversa</span><span className="r">Visitas</span><span className="r">Vendas</span><span />
+                  </div>
                   {gerentes.map((g) => {
                     const vd = vendasDe(g.id);
-                    const vs = visitasDe(g.id);
                     return (
-                      <tr key={g.id}>
-                        <td>
-                          <b style={{ color: "var(--cv-text-main)", fontSize: 14 }}>{g.nome}</b>
-                        </td>
-                        <td style={{ textAlign: "center" }}>
-                          <span className="mono">{g.corretores}</span>
-                        </td>
-                        <td style={{ textAlign: "center" }}>
-                          <span className="mini-badge-v3 online" style={{ padding: "2px 8px" }}>
-                            {g.online} on
-                          </span>
-                        </td>
-                        <td style={{ textAlign: "center" }}>
-                          <b className="mono" style={{ color: g.plantao_hoje ? "var(--cv-green)" : "inherit" }}>
-                            {g.plantao_hoje}
-                          </b>
-                        </td>
-                        <td style={{ textAlign: "center" }}>
-                          <span className="mono" style={{ color: "var(--cv-text-muted)" }}>
-                            {g.plantao_semana}
-                          </span>
-                        </td>
-                        <td style={{ textAlign: "center" }}>
-                          <b className="mono">{g.leads_periodo}</b>
-                        </td>
-                        <td style={{ textAlign: "center" }}>
-                          <span className="mono">{g.carteira}</span>
-                        </td>
-                        <td style={{ textAlign: "center" }}>
-                          <span className="mono" style={{ color: "var(--cv-brand)", fontWeight: 700 }}>
-                            {g.em_conversa} ({pct(g.em_conversa, g.carteira)}%)
-                          </span>
-                        </td>
-                        <td style={{ textAlign: "center" }}>
-                          <span className="mono">{vs}</span>
-                        </td>
-                        <td style={{ textAlign: "center" }}>
-                          <b className="mono" style={{ color: vd > 0 ? "var(--cv-green)" : "inherit", fontSize: 14 }}>
-                            {vd} un
-                          </b>
-                        </td>
-                        <td style={{ textAlign: "right" }}>
-                          <div style={{ display: "inline-flex", gap: 6 }}>
-                            <button
-                              type="button"
-                              className="btn-queima-primario"
-                              style={{ padding: "4px 8px", fontSize: 11.5, background: "var(--cv-brand)", boxShadow: "none" }}
-                              onClick={() => setGer(g.id)}
-                            >
-                              Abrir Equipe
-                            </button>
-                            <button
-                              type="button"
-                              className="btn-queima-secundario"
-                              style={{ padding: "4px 8px", fontSize: 11.5 }}
-                              onClick={() => cobrarGerente(g.id, g.nome)}
-                            >
-                              Cobrar
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
+                      <div key={g.id} className="tv-tr" style={{ gridTemplateColumns: COLS_EQ }}>
+                        <span className="tv-corr"><span className="tv-av">{(g.nome || "?").slice(0, 2).toUpperCase()}</span><b>{g.nome}</b></span>
+                        <span className="r tvs-m">{g.corretores}</span>
+                        <span className="r tvs-m verde">{g.online}</span>
+                        <span className="r tvs-m azul">{g.plantao_hoje}</span>
+                        <span className="r tvs-m tv-dim">{g.plantao_semana}</span>
+                        <span className="r tvs-m">{g.leads_periodo}</span>
+                        <span className="r tvs-m">{g.carteira}</span>
+                        <span className="r tvs-m azul">{g.em_conversa} <small className="tv-dim">({pct(g.em_conversa, g.carteira)}%)</small></span>
+                        <span className="r tvs-m">{visitasDe(g.id)}</span>
+                        <span className={`r tvs-m ${vd > 0 ? "verde" : ""}`}>{vd}</span>
+                        <span className="tv-acts">
+                          <button type="button" className="tv-rol on" onClick={() => setGer(g.id)}>Abrir equipe →</button>
+                          <button type="button" className="tv-act" title="Cobrar gerente no WhatsApp" onClick={() => cobrarGerente(g.id, g.nome)}>Cobrar</button>
+                        </span>
+                      </div>
                     );
                   })}
-                </tbody>
-              </table>
-            </div>
-          </section>
+                </div></div>
 
-          {/* ── TABELA 2: RANKING GERAL DE CORRETORES ── */}
-          <section className="tropa-section-v3">
-            <div className="tropa-header-v3">
-              <div className="tropa-title-v3">
-                <h2>Todos os Corretores da Tropa</h2>
-                <span>{corretores.length} corretores · Compare o ritmo e engajamento da equipe inteira</span>
-              </div>
-
-              {/* Barra de Busca de Corretor */}
-              <div className="search-box-v3" style={{ width: 300 }}>
-                <span></span>
-                <input
-                  type="text"
-                  placeholder="Buscar por corretor ou gerente..."
-                  value={busca}
-                  onChange={(e) => setBusca(e.target.value)}
-                />
-              </div>
-            </div>
-
-            <div className="tropa-table-container-v3">
-              <table className="tropa-table-v3">
-                <thead>
-                  <tr>
-                    <th>Corretor</th>
-                    <th>Equipe</th>
-                    <th style={{ textAlign: "center", cursor: "pointer" }} onClick={() => setOrdem("plantao")}>
-                      Plantão Hoje {ordem === "plantao" ? "▾" : ""}
-                    </th>
-                    <th style={{ textAlign: "center", cursor: "pointer" }} onClick={() => setOrdem("leads")}>
-                      Leads {ordem === "leads" ? "▾" : ""}
-                    </th>
-                    <th style={{ textAlign: "center", cursor: "pointer" }} onClick={() => setOrdem("carteira")}>
-                      Carteira {ordem === "carteira" ? "▾" : ""}
-                    </th>
-                    <th style={{ textAlign: "center", cursor: "pointer" }} onClick={() => setOrdem("conversa")}>
-                      Em Conversa {ordem === "conversa" ? "▾" : ""}
-                    </th>
-                    <th style={{ textAlign: "right" }}>Último Acesso</th>
-                  </tr>
-                </thead>
-                <tbody>
+                <div className="tvs-h2row">
+                  <h2 className="tvs-h2">Todos os corretores <span>· {corretores.length} corretores</span></h2>
+                  <input className="tvs-busca" type="text" placeholder="Buscar corretor ou gerente…" value={busca} onChange={(e) => setBusca(e.target.value)} />
+                </div>
+                <div className="tv-panel tvs-scroll"><div className="tv-tbl" style={{ minWidth: 860 }}>
+                  <div className="tv-tr tv-th" style={{ gridTemplateColumns: COLS_CO }}>
+                    <span>Corretor</span><span>Equipe</span>
+                    <button type="button" className="tvs-ord r" onClick={() => setOrdem("plantao")}>Plantão hoje{ordem === "plantao" ? " ▾" : ""}</button>
+                    <button type="button" className="tvs-ord r" onClick={() => setOrdem("leads")}>Leads{ordem === "leads" ? " ▾" : ""}</button>
+                    <button type="button" className="tvs-ord r" onClick={() => setOrdem("carteira")}>Carteira{ordem === "carteira" ? " ▾" : ""}</button>
+                    <button type="button" className="tvs-ord r" onClick={() => setOrdem("conversa")}>Em conversa{ordem === "conversa" ? " ▾" : ""}</button>
+                    <span className="r">Último acesso</span>
+                  </div>
                   {corretoresFiltrados.length === 0 ? (
-                    <tr>
-                      <td colSpan={7} style={{ textAlign: "center", padding: 30, color: "var(--cv-text-muted)" }}>
-                        Nenhum corretor encontrado com o filtro aplicado.
-                      </td>
-                    </tr>
-                  ) : (
-                    corretoresFiltrados.map((c) => (
-                      <tr key={c.id}>
-                        <td>
-                          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                            <span
-                              style={{
-                                width: 8,
-                                height: 8,
-                                borderRadius: "50%",
-                                background: c.online ? "var(--cv-green)" : "var(--cv-border)",
-                              }}
-                            />
-                            <b style={{ color: "var(--cv-text-main)" }}>{c.nome}</b>
-                          </div>
-                        </td>
-                        <td>
-                          <span style={{ fontSize: 12.5, color: "var(--cv-text-muted)" }}>{c.gerente}</span>
-                        </td>
-                        <td style={{ textAlign: "center" }}>
-                          {c.plantao_hoje ? (
-                            <span className="mini-badge-v3 online" style={{ padding: "2px 8px" }}>
-                              No Plantão
-                            </span>
-                          ) : (
-                            <span style={{ color: "var(--cv-text-dim)" }}>—</span>
-                          )}
-                        </td>
-                        <td style={{ textAlign: "center" }}>
-                          <b className="mono">{c.leads_periodo}</b>
-                        </td>
-                        <td style={{ textAlign: "center" }}>
-                          <span className="mono">{c.carteira}</span>
-                        </td>
-                        <td style={{ textAlign: "center" }}>
-                          <b className="mono" style={{ color: c.em_conversa > 0 ? "var(--cv-brand)" : "inherit" }}>
-                            {c.em_conversa}
-                          </b>
-                        </td>
-                        <td style={{ textAlign: "right" }}>
-                          <span style={{ fontSize: 12, color: "var(--cv-text-muted)" }}>
-                            {c.ultimo_acesso
-                              ? new Date(c.ultimo_acesso).toLocaleDateString("pt-BR")
-                              : "nunca entrou"}
-                          </span>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        </>
-      )}
+                    <div className="tv-vazio">Nenhum corretor encontrado com o filtro aplicado.</div>
+                  ) : corretoresFiltrados.map((c) => (
+                    <div key={c.id} className="tv-tr" style={{ gridTemplateColumns: COLS_CO }}>
+                      <span className="tv-corr"><span className="tv-av">{(c.nome || "?").slice(0, 2).toUpperCase()}</span><span><b>{c.nome}</b><small>{c.online ? "online agora" : "offline"}</small></span></span>
+                      <button type="button" className="tvs-eq" onClick={() => setGer(c.gerenteId)}>{c.gerente}</button>
+                      <span className="r">{c.plantao_hoje ? <span className="tv-b azul">No plantão</span> : <span className="tv-dim">—</span>}</span>
+                      <span className="r tvs-m">{c.leads_periodo}</span>
+                      <span className="r tvs-m">{c.carteira}</span>
+                      <span className={`r tvs-m ${c.em_conversa > 0 ? "azul" : ""}`}>{c.em_conversa}</span>
+                      <span className="r tv-dim">{c.ultimo_acesso ? new Date(c.ultimo_acesso).toLocaleDateString("pt-BR") : "nunca entrou"}</span>
+                    </div>
+                  ))}
+                </div></div>
 
+                {/* Equipe hoje (agenda) + Rendimento de todas as equipes — mantido */}
+                <div style={{ marginTop: 22 }}><EquipeTopo donoId={superId} /></div>
+              </>
+            )}
+          </>
+        )}
+      </div>
       {/* Modais de Cadastro de Gerente e Corretor */}
       {modalGerenteAberto && (
         <CadastrarGerente
@@ -452,3 +240,22 @@ export default function Tropa({ superId }: { superId: string }) {
     </div>
   );
 }
+
+const SUPER_CSS = `
+.tvs-sel{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0 16px;padding:10px 12px;background:var(--surf);border:1px solid var(--bd);border-radius:14px}
+.tvs-sel-l{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--tm);margin-right:4px}
+.tvs-sel-acts{margin-left:auto;display:inline-flex;gap:8px;flex-wrap:wrap}
+.tvs-aviso{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px;padding:10px 16px;border:1px solid rgba(56,189,248,.3);background:rgba(56,189,248,.06);border-radius:12px;font-size:13px;color:var(--tx)}
+.tvs-aviso .tv-pill{margin-left:auto}
+.tvs-h2{margin:6px 0 10px;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#C084FC}
+.tvs-h2 span{color:var(--tm);font-weight:700;text-transform:none;letter-spacing:0}
+.tvs-h2row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:22px}
+.tvs-h2row .tvs-h2{color:var(--tm)}
+.tvs-busca{font:inherit;font-size:13px;padding:8px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--surf);color:var(--tx);width:280px;max-width:100%;margin-bottom:10px}
+.tvs-scroll{overflow-x:auto;margin-bottom:6px}
+.tvs-m{font-family:"JetBrains Mono",monospace;font-weight:700}
+.tvx .tvs-ord{font:inherit;font-size:11px;text-transform:uppercase;letter-spacing:.04em;font-weight:800;color:var(--tm);background:none;border:0;padding:0;cursor:pointer}
+.tvx .tvs-ord:hover{color:var(--tx)}
+.tvx .tvs-eq{font:inherit;font-size:12.5px;font-weight:700;color:#C084FC;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+.tvx .tvs-eq:hover{text-decoration:underline}
+`;
