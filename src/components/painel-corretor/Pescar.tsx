@@ -20,7 +20,7 @@ function limparRegiao(raw?: string | null): string {
   return label;
 }
 
-export default function Pescar({ userId, onPegou }: { userId: string; onPegou: (leadId: string) => void }) {
+export function usePescar(userId: string, onPegou: (leadId: string) => void) {
   const qc = useQueryClient();
   const [regiao, setRegiao] = useState("");
   const [fila, setFila] = useState<any[]>([]);
@@ -50,7 +50,7 @@ export default function Pescar({ userId, onPegou }: { userId: string; onPegou: (
       const pular = new Set((skips || []).map((s: any) => s.contact_id));
       const { data: acima } = await (supabase as any).rpc("ids_acima", { p: userId });
       const cadeia = ((acima ?? []) as any[]).map((r) => (typeof r === "string" ? r : r.ids_acima)).filter(Boolean);
-      let q = supabase.from("cold_contacts").select("id, name, phone, tag").eq("status", "available").or(`previous_broker_id.is.null,previous_broker_id.neq.${userId}`)
+      let q = supabase.from("cold_contacts").select("id, name, phone, tag, notes, tried_before, previous_lead_id, created_at").eq("status", "available").or(`previous_broker_id.is.null,previous_broker_id.neq.${userId}`)
         .or(cadeia.length ? `dono_equipe.is.null,dono_equipe.in.(${cadeia.join(",")})` : "dono_equipe.is.null").order("created_at", { ascending: true }).limit(400);
       if (atualReg) q = q.in("tag", atualReg.tags);
       const { data } = await q;
@@ -105,6 +105,11 @@ export default function Pescar({ userId, onPegou }: { userId: string; onPegou: (
   };
 
   const total = regioes.reduce((s, r) => s + r.count, 0);
+  return { regiao, setRegiao, regioes, atualReg, atual, fila, carregando, ocupado, pegar, passar, limite, hoje, total, limparRegiao };
+}
+
+export default function Pescar({ userId, onPegou }: { userId: string; onPegou: (leadId: string) => void }) {
+  const { regiao, setRegiao, regioes, atualReg, atual, carregando, ocupado, pegar, passar, limite, hoje, total } = usePescar(userId, onPegou);
   return (
     <>
       <div className="lbl">Escolha a região</div>

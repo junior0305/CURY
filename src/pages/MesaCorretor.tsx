@@ -21,7 +21,7 @@ import { createTask } from "@/integrations/supabase/tasks";
 import { DisparoCorretor } from "@/components/broker/DisparoCorretor";
 import AgendarVisita from "@/components/broker/AgendarVisita";
 import LeadForm from "@/components/broker/LeadForm";
-import Pescar from "@/components/painel-corretor/Pescar";
+import PescarMesa from "@/components/painel-corretor/PescarMesa";
 import MeuPlacar from "@/components/painel-corretor/MeuPlacar";
 import DiscadorSessao from "@/components/painel-corretor/DiscadorSessao";
 import CheckinAviso from "@/components/painel-corretor/CheckinAviso";
@@ -651,7 +651,7 @@ export default function MesaCorretor() {
           </> : <div className="col">
             <h1 className="titv">{titulo[view]}</h1>
             {view === "carteira" && carteiraV()}
-            {view === "pescar" && uid && <Pescar userId={uid} onPegou={(id) => { setView("hoje"); abrir(id); }} />}
+            {view === "pescar" && uid && <PescarMesa userId={uid} onPegou={(id) => { setView("hoje"); abrir(id); }} />}
             {view === "discador" && <DiscadorSessao leads={leads as any} />}
             {view === "disparar" && dispararV()}
             {view === "placar" && uid && <><MeuPlacar uid={uid} onAbrir={(id) => { setView("hoje"); abrir(id); }} onFiltro={() => irPara("carteira")} /><div style={{ marginTop: 16 }}><AvisoLeadPush uid={uid} sempre /></div></>}
