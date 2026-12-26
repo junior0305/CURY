@@ -2,7 +2,7 @@
    Mesmo tema do painel do gerente (TropaV4 .tvx): Archivo + JetBrains Mono, azul-céu #38BDF8 e vermelho #F43F5E. */
 .mesa{--cgbg:#070B14;--surf:#0E1626;--card:#131E33;--sub:#192640;--bd:#233558;--bds:#1A2844;--tx:#F8FAFC;--tm:#94A3B8;--td:#64748B;
   --ac:#38BDF8;--acx:#0B1020;--acs:#0F3550;--rd:#F43F5E;--rds:#2A0F1A;--rdt:#FB7185;
-  position:fixed;inset:0;display:flex;background:var(--cgbg);color:var(--tx);font-family:Archivo,system-ui,sans-serif;font-size:14px;line-height:1.4;overflow:hidden}
+  position:relative;height:100vh;height:100dvh;display:flex;background:var(--cgbg);color:var(--tx);font-family:Archivo,system-ui,sans-serif;font-size:14px;line-height:1.4;overflow:hidden}
 .mesa.claro{--cgbg:#EEF2F8;--surf:#FFFFFF;--card:#FFFFFF;--sub:#EDF1F7;--bd:#D7DFEC;--bds:#E6ECF4;--tx:#0F1B2D;--tm:#5B6B80;--td:#8A97A8;--acs:#E0F2FE;--rds:#FFF1F2;--rdt:#BE123C}
 .mesa *{box-sizing:border-box}
 .mesa button{font:inherit;color:inherit;cursor:pointer}
@@ -114,7 +114,7 @@
   .mesa .rail{display:none}
   .mesa .top{padding:12px 14px;gap:8px}
   .mesa .top .ola{font-size:16px}
-  .mesa .top .esconde{display:none}
+  .mesa .esconde{display:none}
   .mesa .col{padding:14px 14px 90px}
   .mesa .col.lista{flex:1;border:0}
   .mesa .painel{position:fixed;inset:0;z-index:30;background:var(--cgbg);padding:14px 14px 110px}

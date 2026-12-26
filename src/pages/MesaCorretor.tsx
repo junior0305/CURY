@@ -272,6 +272,8 @@ export default function MesaCorretor() {
       atualizar();
     } catch { toast.error("Não consegui registrar o toque. Registre em \"Já falei\"."); }
   };
+  // Esc fecha a janela aberta
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === "Escape") setSheet(null); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []);
   // voltou do WhatsApp/ligação → "Como foi?"
   useEffect(() => {
     const vis = () => { if (document.visibilityState === "visible" && voltarDe.current) { setSelId(voltarDe.current); setSheet("como"); voltarDe.current = null; } };
@@ -333,8 +335,16 @@ export default function MesaCorretor() {
   const q = busca.trim();
   const buscados = q ? leads.filter((l) => casaBusca(l, q)).slice(0, 30) : [];
   const ultimoC = (l: LeadPC) => l.last_broker_whatsapp_at || l.primeiro_contato_em || l.last_interaction_at || l.created_at;
-  const proximoPasso = (l: LeadPC) => { const t = tarefaDe.get(l.id); const quando = t?.dueAt || l.next_action_date || (l.status === "VISIT_SCHEDULED" ? l.visit_scheduled_at : null);
-    return quando ? `${t?.title || (l.status === "VISIT_SCHEDULED" ? "Visita" : "Retorno")} ${diaRotulo(quando).toLowerCase()} ${horaSP(quando)}` : "—"; };
+  const proximoPasso = (l: LeadPC) => {
+    const t = tarefaDe.get(l.id);
+    const vis = l.status === "VISIT_SCHEDULED" && l.visit_scheduled_at && Date.parse(l.visit_scheduled_at) > Date.now() - H ? l.visit_scheduled_at : null;
+    const op: [string, string][] = [];
+    if (t) op.push([t.title, t.dueAt]);
+    if (vis) op.push(["Visita", vis]);
+    if (!t && l.next_action_date) op.push(["Retorno", l.next_action_date]);
+    const [rot, quando] = op.sort((a, b) => a[1].localeCompare(b[1]))[0] || ["", ""];
+    return quando ? `${rot} ${diaRotulo(quando).toLowerCase()} ${horaSP(quando)}` : "—";
+  };
   const fset = FILTROS.find((f) => f[0] === filtro)?.[2] || null;
   const carteira = leads.filter((l) => (fset ? fset.includes(l.status) : true)).filter((l) => casaBusca(l, q))
     .map((l) => ({ l, etapa: ETAPAS[etapaDe(l.status)].rot, chegou: l.created_at, ultimo: ultimoC(l), prox: proximoPasso(l), origem: origem(l) || "—" }))
@@ -464,7 +474,7 @@ export default function MesaCorretor() {
           </div>
           <div className="hist">
             {(notasSel as any[]).map((n) => <div key={n.id}><span>{dataCurta(n.createdAt)} {horaSP(n.createdAt)}</span><span>{n.content}</span><span className="tp">{tipoNota(n.content)}</span></div>)}
-            <div><span>{dataCurta(l.created_at)} {horaSP(l.created_at)}</span><span>Chegou{origem(l) ? ` · ${origem(l)}` : ""}{l.campanha_nome && !/^\d+$/.test(l.campanha_nome) ? ` · ${l.campanha_nome}` : ""}</span><span className="tp">Entrada</span></div>
+            <div><span>{dataCurta(l.created_at)} {horaSP(l.created_at)}</span><span>Chegou{origem(l) ? ` · ${origem(l)}` : ""}</span><span className="tp">Entrada</span></div>
           </div>
         </div>
         <div className="fixo soMob">
