@@ -27,6 +27,8 @@ import DashboardFoco from "./pages/DashboardFoco";
 import Atender from "./pages/Atender";
 import CorretorPainel from "./pages/CorretorPainel";
 import PainelCorretor from "./pages/PainelCorretor";
+import MesaCorretor from "./pages/MesaCorretor";
+import PainelEscolha from "./pages/PainelEscolha";
 import LinkLead from "./pages/LinkLead";
 import Discar from "./pages/Discar";
 import AvisoPush from "./pages/AvisoPush";
@@ -224,8 +226,12 @@ const App = () => (
             {/* Painel do corretor: o CorretorPainel (fiel ao mockup) é o principal.
                 O Atender antigo fica em /atender como rollback rápido. */}
             {/* 30/10: painel novo do corretor (Hoje · Clientes · Pescar · Disparar · Eu). O anterior fica em /painel-completo. */}
-            <Route path="/dashboard" element={<ProtectedBrokerRoute><PainelCorretor /></ProtectedBrokerRoute>} />
-            <Route path="/painel" element={<ProtectedBrokerRoute><PainelCorretor /></ProtectedBrokerRoute>} />
+            {/* 26/12: /dashboard abre a Mesa do corretor quando system_settings.painel_corretor_versao = "mesa" (PainelEscolha).
+                /mesa = sempre a nova; /painel-antigo = sempre a anterior. */}
+            <Route path="/dashboard" element={<ProtectedBrokerRoute><PainelEscolha /></ProtectedBrokerRoute>} />
+            <Route path="/painel" element={<ProtectedBrokerRoute><PainelEscolha /></ProtectedBrokerRoute>} />
+            <Route path="/mesa" element={<ProtectedBrokerRoute><MesaCorretor /></ProtectedBrokerRoute>} />
+            <Route path="/painel-antigo" element={<ProtectedBrokerRoute><PainelCorretor /></ProtectedBrokerRoute>} />
             <Route path="/painel-completo" element={<ProtectedBrokerRoute><CorretorPainel /></ProtectedBrokerRoute>} />
             <Route path="/l/:codigo" element={<LinkLead />} />
             <Route path="/aviso" element={<AvisoPush />} />

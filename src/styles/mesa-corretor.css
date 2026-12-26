@@ -1,0 +1,134 @@
+/* Mesa do corretor (26/12) — protótipo aprovado https://claude.ai/artifact/UJfNU3X53QrNJyhb8QuUQF
+   Mesmo tema do painel do gerente (TropaV4 .tvx): Archivo + JetBrains Mono, azul-céu #38BDF8 e vermelho #F43F5E. */
+.mesa{--cgbg:#070B14;--surf:#0E1626;--card:#131E33;--sub:#192640;--bd:#233558;--bds:#1A2844;--tx:#F8FAFC;--tm:#94A3B8;--td:#64748B;
+  --ac:#38BDF8;--acx:#0B1020;--acs:#0F3550;--rd:#F43F5E;--rds:#2A0F1A;--rdt:#FB7185;
+  position:fixed;inset:0;display:flex;background:var(--cgbg);color:var(--tx);font-family:Archivo,system-ui,sans-serif;font-size:14px;line-height:1.4;overflow:hidden}
+.mesa.claro{--cgbg:#EEF2F8;--surf:#FFFFFF;--card:#FFFFFF;--sub:#EDF1F7;--bd:#D7DFEC;--bds:#E6ECF4;--tx:#0F1B2D;--tm:#5B6B80;--td:#8A97A8;--acs:#E0F2FE;--rds:#FFF1F2;--rdt:#BE123C}
+.mesa *{box-sizing:border-box}
+.mesa button{font:inherit;color:inherit;cursor:pointer}
+.mesa .num{font-family:"JetBrains Mono",ui-monospace,monospace;font-weight:700}
+
+/* trilho */
+.mesa .rail{width:84px;flex:none;background:var(--surf);border-right:1px solid var(--bds);display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 0}
+.mesa .rail .logo{width:38px;height:38px;border-radius:10px;background:var(--ac);color:var(--acx);display:grid;place-items:center;font-weight:800;margin-bottom:10px}
+.mesa .rail .it{width:72px;padding:9px 0 7px;border:0;border-radius:10px;background:transparent;color:var(--tm);display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:600;position:relative}
+.mesa .rail .it.on{background:var(--acs);color:var(--tx);font-weight:700}
+.mesa .rail .it .b{position:absolute;top:4px;right:10px;min-width:18px;height:18px;border-radius:9px;background:var(--rd);color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center;padding:0 4px}
+.mesa .rail .fim{margin-top:auto;display:flex;flex-direction:column;gap:4px;align-items:center}
+.mesa svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* coluna principal */
+.mesa .main{flex:1;min-width:0;display:flex;flex-direction:column}
+.mesa .top{display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid var(--bds);background:var(--surf);flex-wrap:wrap}
+.mesa .top .ola{font-size:18px;font-weight:800}
+.mesa .top .ck{font-size:12.5px}
+.mesa .top .grow{flex:1}
+.mesa .prog{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--tm)}
+.mesa .prog .bar{width:110px;height:6px;border-radius:9px;background:var(--sub);overflow:hidden}
+.mesa .prog .bar i{display:block;height:100%;background:var(--ac)}
+.mesa .inp{height:38px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:0 12px;font:inherit;font-size:14px;min-width:0}
+.mesa textarea.inp{height:auto;padding:10px 12px;resize:vertical;line-height:1.45}
+.mesa .btn{height:40px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:0 14px;font-size:14px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.mesa .btn.pri{background:var(--ac);border-color:var(--ac);color:var(--acx);font-weight:700}
+.mesa .btn.red{color:var(--rdt);border-color:var(--bd)}
+.mesa .btn.sm{height:32px;padding:0 10px;font-size:13px}
+.mesa .btn.ghost{background:transparent;border-style:dashed;color:var(--tm)}
+.mesa .body{flex:1;min-height:0;display:flex}
+.mesa .col{flex:1;min-width:0;overflow-y:auto;padding:18px 22px 40px}
+.mesa .col.lista{flex:0 0 440px;border-right:1px solid var(--bds)}
+.mesa .painel{flex:1;min-width:0;overflow-y:auto;padding:20px 26px 40px}
+.mesa .titv{font-size:22px;font-weight:800;margin:0 0 14px}
+
+/* cartões do mês */
+.mesa .mes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:6px}
+.mesa .mes button{border:1px solid var(--bd);border-top:3px solid var(--ac);border-radius:12px;background:var(--card);padding:10px 12px;text-align:left;display:grid;gap:2px}
+.mesa .mes button b{font-size:22px}
+.mesa .mes button span{font-size:11.5px;color:var(--tm)}
+.mesa .metatxt{font-size:12.5px;color:var(--tm);margin:6px 0 16px}
+
+/* seções e cartões de lead */
+.mesa .sec{font-size:11.5px;font-weight:700;letter-spacing:.07em;color:var(--tm);margin:18px 0 8px;display:flex;gap:8px;align-items:center}
+.mesa .sec .n{background:var(--sub);border-radius:9px;padding:1px 8px;color:var(--tx)}
+.mesa .card{width:100%;border:1px solid var(--bd);border-radius:12px;background:var(--card);padding:11px 13px;text-align:left;display:grid;gap:3px;margin-bottom:6px;border-left:3px solid var(--bd)}
+.mesa .card.sel{border-color:var(--ac);background:var(--acs)}
+.mesa .card.urg{border-left-color:var(--rd)}
+.mesa .card.ac{border-left-color:var(--ac)}
+.mesa .card .l1{display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:15px}
+.mesa .card .l1 small{font-weight:600;color:var(--tm);font-size:12px;white-space:nowrap}
+.mesa .card .l2{font-size:13px;color:var(--tm)}
+.mesa .card .urgt{color:var(--rdt);font-weight:600}
+.mesa .vazio{border:1px dashed var(--bd);border-radius:12px;padding:22px;text-align:center;color:var(--tm)}
+.mesa .faixa{border:1px solid var(--rd);background:var(--rds);color:var(--rdt);border-radius:12px;padding:10px 12px;font-size:13px;display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+
+/* painel do lead */
+.mesa .lt{display:flex;align-items:flex-start;gap:12px;justify-content:space-between;flex-wrap:wrap}
+.mesa .lt h2{margin:0;font-size:22px;font-weight:800}
+.mesa .lt .meta{font-size:13px;color:var(--tm);margin-top:2px}
+.mesa .etapas{display:flex;gap:4px;margin:16px 0 4px;flex-wrap:wrap}
+.mesa .etapas button{flex:1 1 0;min-width:84px;border:1px solid var(--bd);background:var(--card);border-radius:8px;padding:7px 6px;font-size:12px;font-weight:600;color:var(--tm)}
+.mesa .etapas button.feito{background:var(--sub);color:var(--tx)}
+.mesa .etapas button.on{background:var(--ac);border-color:var(--ac);color:var(--acx);font-weight:800}
+.mesa .bloco{border:1px solid var(--bd);border-radius:14px;background:var(--card);padding:14px 16px;margin-top:14px;display:grid;gap:10px}
+.mesa .bloco.alerta{border-color:var(--rd)}
+.mesa .rot{font-size:11.5px;font-weight:700;letter-spacing:.07em;color:var(--tm)}
+.mesa .obj{font-size:16px;font-weight:700}
+.mesa .chips{display:flex;gap:6px;flex-wrap:wrap}
+.mesa .chips button{border:1px solid var(--bd);background:var(--surf);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;color:var(--tm)}
+.mesa .chips button.on{background:var(--acs);border-color:var(--ac);color:var(--tx)}
+.mesa .acoes{display:flex;gap:8px;flex-wrap:wrap}
+.mesa .dica{font-size:12px;color:var(--td)}
+.mesa .mask{font-family:"JetBrains Mono",monospace;font-size:14px}
+.mesa .gl{display:flex;justify-content:space-between;gap:12px;font-size:13px;border-bottom:1px solid var(--bds);padding:5px 0}
+.mesa .gl span:first-child{color:var(--tm)}
+.mesa .hist{display:grid;gap:0}
+.mesa .hist div{display:grid;grid-template-columns:96px 1fr auto;gap:10px;font-size:13px;padding:7px 0;border-bottom:1px solid var(--bds)}
+.mesa .hist div span:first-child{color:var(--td);font-family:"JetBrains Mono",monospace;font-size:11.5px;padding-top:2px}
+.mesa .hist .tp{font-size:10.5px;font-weight:700;color:var(--tm);background:var(--sub);border-radius:6px;padding:2px 7px;align-self:start}
+.mesa .doc{display:flex;justify-content:space-between;border:1px solid var(--bd);border-radius:10px;background:var(--surf);padding:8px 12px;font-size:13px}
+.mesa .doc.ok{border-color:var(--ac)}
+
+/* carteira */
+.mesa table{width:100%;border-collapse:collapse;font-size:13px}
+.mesa th{text-align:left;font-size:11px;letter-spacing:.06em;color:var(--tm);padding:8px;border-bottom:1px solid var(--bd);white-space:nowrap}
+.mesa th button{border:0;background:transparent;padding:0;font-weight:700;color:inherit}
+.mesa td{padding:9px 8px;border-bottom:1px solid var(--bds)}
+.mesa tr.lk{cursor:pointer}
+.mesa tr.lk:hover td{background:var(--sub)}
+
+/* diálogos */
+.mesa .dim{position:fixed;inset:0;background:rgba(5,7,10,.6);z-index:40;display:flex;align-items:flex-start;justify-content:center;padding:110px 12px 12px}
+.mesa .dlg{width:min(480px,100%);max-height:calc(100vh - 130px);overflow-y:auto;background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:20px;display:grid;gap:12px;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+.mesa .dlg h3{margin:0;font-size:18px}
+.mesa .dlg p{margin:0;font-size:13px;color:var(--tm)}
+.mesa .ops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.mesa .ops button{min-height:48px;border-radius:10px;border:1px solid var(--bd);background:var(--surf);font-size:14px;font-weight:600;padding:8px 10px}
+.mesa .ops button.pri{background:var(--ac);border-color:var(--ac);color:var(--acx)}
+.mesa .ops button.red{color:var(--rdt)}
+.mesa .ops.tres{grid-template-columns:repeat(3,minmax(0,1fr))}
+.mesa .ops button.on{border-color:var(--ac);background:var(--acs)}
+
+/* celular */
+.mesa .nav{display:none}
+@media (max-width:1023px){
+  .mesa{flex-direction:column}
+  .mesa .rail{display:none}
+  .mesa .top{padding:12px 14px;gap:8px}
+  .mesa .top .ola{font-size:16px}
+  .mesa .top .esconde{display:none}
+  .mesa .col{padding:14px 14px 90px}
+  .mesa .col.lista{flex:1;border:0}
+  .mesa .painel{position:fixed;inset:0;z-index:30;background:var(--cgbg);padding:14px 14px 110px}
+  .mesa .mes{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mesa .nav{display:flex;position:fixed;left:0;right:0;bottom:0;height:64px;background:var(--surf);border-top:1px solid var(--bds);z-index:20}
+  .mesa .nav button{flex:1;border:0;background:transparent;color:var(--tm);font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;position:relative}
+  .mesa .nav button.on{color:var(--ac)}
+  .mesa .nav button .b{position:absolute;top:6px;left:calc(50% + 6px);min-width:16px;height:16px;border-radius:8px;background:var(--rd);color:#fff;font-size:9.5px;display:grid;place-items:center;padding:0 3px}
+  .mesa .dim{align-items:flex-end;padding:0}
+  .mesa .dlg{width:100%;border-radius:18px 18px 0 0;max-height:85vh}
+  .mesa .fixo{position:fixed;left:0;right:0;bottom:0;z-index:31;background:var(--surf);border-top:1px solid var(--bds);padding:10px 14px;display:flex;gap:8px}
+  .mesa .fixo .btn{flex:1}
+  .mesa .hist div{grid-template-columns:78px 1fr}
+  .mesa .hist .tp{display:none}
+  .mesa .tbl-desk{display:none}
+}
+@media (min-width:1024px){ .mesa .tbl-mob{display:none} .mesa .soMob{display:none} }
