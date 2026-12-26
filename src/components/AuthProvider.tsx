@@ -341,7 +341,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         } else {
           // BROKER e outros -> dashboard. Whitelist das telas do corretor
           // (inclui /painel, o novo painel, senão a sessão joga de volta pro /dashboard).
-          const BROKER_ALLOWED = ['/dashboard', '/dashboard-wolf', '/dashboard-classico', '/atender', '/painel', '/discar'];
+          const BROKER_ALLOWED = ['/dashboard', '/dashboard-wolf', '/dashboard-classico', '/atender', '/painel', '/discar', '/mesa', '/painel-antigo', '/painel-completo'];
           if (!BROKER_ALLOWED.includes(path)) {
             navigate('/dashboard', { replace: true });
           }
