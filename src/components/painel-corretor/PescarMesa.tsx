@@ -4,6 +4,13 @@ import { useEffect, useState } from "react";
 import { usePescar } from "./Pescar";
 import { mascarar } from "./util";
 
+// nome salvo com codificação quebrada (emoji virou "Ô_Ôª…"): não mostrar lixo em letra gigante
+const nomeLegivel = (n?: string | null) => {
+  const t = (n || "").trim(); if (!t) return null;
+  if (/[\u0080-\u009F]/.test(t)) return null;
+  const ruim = (t.match(/[ÃÂÔÕ_ª¤¢]/g) || []).length; if (ruim / t.length > 0.25) return null;
+  return t;
+};
 const mesAno = (iso?: string) => (iso ? new Date(iso).toLocaleDateString("pt-BR", { month: "short", year: "2-digit", timeZone: "America/Sao_Paulo" }).replace(".", "") : "");
 
 export default function PescarMesa({ userId, onPegou }: { userId: string; onPegou: (leadId: string) => void }) {
@@ -55,7 +62,7 @@ export default function PescarMesa({ userId, onPegou }: { userId: string; onPego
             <div className="psc-pilha" aria-hidden="true"><i /><i /></div>
             <div key={a.id} className={`psc-cartao psc-in${saida ? ` sai-${saida}` : ""}`}>
               <div className="psc-l0"><span className="psc-reg">{p.limparRegiao(a.tag)}</span>{a.created_at && <span>no pote desde {mesAno(a.created_at)}</span>}</div>
-              <div className="psc-nome">{a.name || "Sem nome"}</div>
+              <div className={`psc-nome${nomeLegivel(a.name) ? "" : " sem"}`}>{nomeLegivel(a.name) || "Nome ilegível"}</div>
               <div className="psc-fone num">{mascarar(a.phone)}</div>
               <div className="psc-tags">
                 {voltou ? <span className="t red">Já foi cliente antes</span> : <span className="t">Nunca foi chamado</span>}
