@@ -5,7 +5,7 @@
  *    Cada cliente sai da lista quando ganha um próximo passo; o próximo abre sozinho.
  *  · Lead: etapas clicáveis, "a visita já passou?", mensagem sugerida editável (vira "a sua"), WhatsApp/Ligar
  *    (contam como tentativa), "Como foi?" por situação, Agendar com hora, Excluir com motivo, histórico.
- *  · Em breve, Carteira, Pescar, Discador, Disparar, Placar.
+ *  · Agenda, Carteira, Pescar, Discador, Disparar, Placar.
  * Regras da fila e os dados são os mesmos do painel anterior (painel-corretor/fila.ts, lead_notes, tasks),
  * então os números batem com o gerente. Nada é enviado ao cliente pelo sistema.
  * O painel anterior continua em /painel-antigo (e /painel-completo no computador).
@@ -379,8 +379,8 @@ export default function MesaCorretor() {
     </button>
   );
   const ROT: Record<Sec, string> = { novo: "NOVOS", resp: "TE RESPONDERAM", hoje: "HOJE: RETORNOS E VISITAS", atras: "ATRASADOS", tarde: "MAIS TARDE HOJE" };
-  const MENU: [View, string, number][] = [["hoje", "Hoje", fila.length], ["breve", "Em breve", 0], ["carteira", "Carteira", 0], ["pescar", "Pescar", 0], ["discador", "Discador", 0], ["disparar", "Disparar", 0], ["placar", "Placar", 0]];
-  const NAV: [View, string, number][] = [["hoje", "Hoje", fila.length], ["breve", "Em breve", 0], ["carteira", "Carteira", 0], ["pescar", "Pescar", 0], ["mais", "Mais", 0]];
+  const MENU: [View, string, number][] = [["hoje", "Hoje", fila.length], ["breve", "Agenda", 0], ["carteira", "Carteira", 0], ["pescar", "Pescar", 0], ["discador", "Discador", 0], ["disparar", "Disparar", 0], ["placar", "Placar", 0]];
+  const NAV: [View, string, number][] = [["hoje", "Hoje", fila.length], ["breve", "Agenda", 0], ["carteira", "Carteira", 0], ["pescar", "Pescar", 0], ["mais", "Mais", 0]];
   const irPara = (v: View) => { setView(v); setSelId(null); setSheet(null); };
   const deskSemLista = ["pescar", "discador", "disparar", "placar", "mais"].includes(view);
 
@@ -569,7 +569,7 @@ export default function MesaCorretor() {
   };
 
   // ── telas ───────────────────────────────────────────────────────────────────
-  const titulo: Record<View, string> = { hoje: "Hoje", breve: `Em breve · ${breve.n} agendados`, carteira: `Carteira · ${leads.length} clientes`, pescar: "Pescar", discador: "Discador", disparar: "Disparar", placar: "Meu Placar", mais: "Mais" };
+  const titulo: Record<View, string> = { hoje: "Hoje", breve: `Agenda · ${breve.n} marcados`, carteira: `Carteira · ${leads.length} clientes`, pescar: "Pescar", discador: "Discador", disparar: "Disparar", placar: "Meu Placar", mais: "Mais" };
   const mesV = () => (<>
     <div className="mes">
       {([["vis", "visitas agendadas", agendMes], ["veio", "compareceram", visMes], ["pasta", "pastas", docsMes], ["venda", vendas === 1 ? "venda" : "vendas", vendas]] as [string, string, number][]).map(([f, r, n]) =>
