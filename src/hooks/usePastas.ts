@@ -257,7 +257,7 @@ export function usePastas(managerId: string | undefined) {
       const pastas = await todas<any>((de, ate) =>
         supabase
           .from("junix_pastas" as any)
-          .select("proposta_id,cliente,etapa,etapa_ordem,status_texto,dias,fluxo,atualizado_em,corretor,gerente,superintendente,cadastrada_em,etapa_desde")
+          .select("proposta_id,cliente,etapa,etapa_ordem,status_texto,dias,fluxo,atualizado_em,corretor,gerente,superintendente,cadastrada_em,etapa_desde,broker_id,gerente_id")
           .order("proposta_id")
           .range(de, ate)
       );
@@ -265,10 +265,15 @@ export function usePastas(managerId: string | undefined) {
       // 8. Filtrar com RIGOR ABSOLUTO segundo o papel do usuário
       const pastasEscopo: Pasta[] = [];
 
+      // Ligação pelo cadastro (gravada no banco: junix_pastas.broker_id / gerente_id). O banco já
+      // devolve só a hierarquia de quem está logado; aqui só recorta para a pessoa da tela.
+      const arvoreIds = new Set<string>([managerId!, ...brokers.map((b) => b.id), ...gerentes.map((g) => g.id), ...supers.map((x) => x.id)]);
       for (const r of pastas) {
         const chaveCorretor = chave(r.corretor);
         const normCorretor = normNome(r.corretor);
+        const ligadoPorId = (!!r.broker_id && arvoreIds.has(r.broker_id)) || (!!r.gerente_id && arvoreIds.has(r.gerente_id));
         const corretorId =
+          (r.broker_id && nomes.has(r.broker_id) ? r.broker_id : null) ??
           vinculosMap.get(normCorretor) ??
           vinculosMap.get(chaveCorretor) ??
           porPrimeiro.get(chaveCorretor) ??
@@ -278,9 +283,11 @@ export function usePastas(managerId: string | undefined) {
         const ehMinhaSuper = daMinhaSuper(r.superintendente);
         const ehMeuCorretor = !!corretorId;
 
-        let pertence = false;
+        let pertence = ligadoPorId;
 
-        if (isBroker) {
+        if (pertence) {
+          // já é da árvore pelo cadastro
+        } else if (isBroker) {
           pertence = corretorId === eu?.id;
         } else if (isManager) {
           // GERENTE: Vê estritamente as propostas onde é o gerente OU corretor é da sua equipe
