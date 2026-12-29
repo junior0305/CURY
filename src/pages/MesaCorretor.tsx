@@ -380,7 +380,9 @@ export default function MesaCorretor() {
   );
   const ROT: Record<Sec, string> = { novo: "NOVOS", resp: "TE RESPONDERAM", hoje: "HOJE: RETORNOS E VISITAS", atras: "ATRASADOS", tarde: "MAIS TARDE HOJE" };
   const MENU: [View, string, number][] = [["hoje", "Hoje", fila.length], ["breve", "Agenda", 0], ["carteira", "Carteira", 0], ["pescar", "Pescar", 0], ["discador", "Discador", 0], ["disparar", "Disparar", 0], ["placar", "Placar", 0]];
-  const NAV: [View, string, number][] = [["hoje", "Hoje", fila.length], ["breve", "Agenda", 0], ["carteira", "Carteira", 0], ["pescar", "Pescar", 0], ["mais", "Mais", 0]];
+  // celular: todos os botões numa barra que desliza para o lado (como no painel anterior); "Mais" só com tema/sair/etc.
+  const NAV: [View, string, number][] = [...MENU, ["mais", "Mais", 0]];
+  useEffect(() => { document.querySelector(".mesa .nav button.on")?.scrollIntoView({ block: "nearest", inline: "nearest" }); }, [view]);
   const irPara = (v: View) => { setView(v); setSelId(null); setSheet(null); };
   const deskSemLista = ["pescar", "discador", "disparar", "placar", "mais"].includes(view);
 
@@ -656,8 +658,7 @@ export default function MesaCorretor() {
             {view === "disparar" && dispararV()}
             {view === "placar" && uid && <><MeuPlacar uid={uid} onAbrir={(id) => { setView("hoje"); abrir(id); }} onFiltro={() => irPara("carteira")} /><div style={{ marginTop: 16 }}><AvisoLeadPush uid={uid} sempre /></div></>}
             {view === "mais" && <div style={{ display: "grid", gap: 8 }}>
-              {([["discador", "Discador"], ["disparar", "Disparar"], ["placar", "Meu Placar"]] as [View, string][]).map(([k, r]) => <button key={k} type="button" className="card" onClick={() => irPara(k)}><span className="l1">{r}</span></button>)}
-              <button type="button" className="card" onClick={() => setNovoCliente(true)}><span className="l1">Novo cliente</span></button>
+                            <button type="button" className="card" onClick={() => setNovoCliente(true)}><span className="l1">Novo cliente</span></button>
               <button type="button" className="card" onClick={() => { setClaro(!claro); gravarLS("mesa_tema", claro ? "escuro" : "claro"); }}><span className="l1">Tema {claro ? "escuro" : "claro"}</span></button>
               <a className="card" href="/painel-antigo" onClick={() => gravarLS("pc_versao", "antiga")} style={{ textDecoration: "none", color: "inherit" }}><span className="l1">Usar a versão anterior</span></a>
               <button type="button" className="card" onClick={() => signOut()}><span className="l1">Sair</span></button>

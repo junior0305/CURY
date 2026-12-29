@@ -119,8 +119,9 @@
   .mesa .col.lista{flex:1;border:0}
   .mesa .painel{position:fixed;inset:0;z-index:30;background:var(--cgbg);padding:14px 14px 110px}
   .mesa .mes{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .mesa .nav{display:flex;position:fixed;left:0;right:0;bottom:0;height:64px;background:var(--surf);border-top:1px solid var(--bds);z-index:20}
-  .mesa .nav button{flex:1;border:0;background:transparent;color:var(--tm);font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;position:relative}
+  .mesa .nav{display:flex;position:fixed;left:0;right:0;bottom:0;height:64px;background:var(--surf);border-top:1px solid var(--bds);z-index:20;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .mesa .nav::-webkit-scrollbar{display:none}
+  .mesa .nav button{flex:0 0 auto;min-width:76px;scroll-snap-align:start;padding:0 6px;border:0;background:transparent;color:var(--tm);font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;position:relative}
   .mesa .nav button.on{color:var(--ac)}
   .mesa .nav button .b{position:absolute;top:6px;left:calc(50% + 6px);min-width:16px;height:16px;border-radius:8px;background:var(--rd);color:#fff;font-size:9.5px;display:grid;place-items:center;padding:0 3px}
   .mesa .dim{align-items:flex-end;padding:0}
