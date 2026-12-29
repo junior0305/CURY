@@ -128,6 +128,9 @@ export class WebRTCDialerEngine implements DialerEngine {
     try { await this.simple?.hangup(); } catch (e) { /* ignore */ }
   }
 
+  /** <audio> com o som do outro lado (o detector de caixa postal escuta daqui). */
+  audioRemoto(): HTMLAudioElement { return this.remoteAudio; }
+
   setMuted(muted: boolean) {
     try { muted ? this.simple?.mute() : this.simple?.unmute(); } catch (e) { /* ignore */ }
   }

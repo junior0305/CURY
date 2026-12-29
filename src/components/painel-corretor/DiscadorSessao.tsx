@@ -12,8 +12,9 @@ import { useQuery } from "@tanstack/react-query";
 import { Zap, ShieldCheck, Users, PhoneCall, TrendingUp, CalendarCheck, PhoneOutgoing, Play, Phone, SkipForward, Square, Mic, MicOff, PhoneOff, Activity, Clock, ThumbsUp, Voicemail, UserX, Pause, Trophy, Sparkles, Target, Pencil, Lock, Check, Copy, AlertCircle, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { registerContactAttempt, updateLeadStatus } from "@/integrations/supabase/leads";
-import type { Lead } from "@/types/lead";
+import { registerContactAttempt, updateLeadStatus, setLeadNegotiating, setLeadReturnDate } from "@/integrations/supabase/leads";
+import { LOST_REASON_LABEL, type Lead, type LostReason } from "@/types/lead";
+import { ouvirCaixa } from "@/components/discador/detectorCaixa";
 import type { CallStatus, CallTarget } from "@/components/discador/DiscadorWidget";
 import { WebRTCDialerEngine, type SipConfig } from "@/components/discador/WebRTCDialerEngine";
 import "@/styles/discador-sessao.css";
@@ -26,6 +27,14 @@ const fmtRenda = (v: any) => { const n = Number(soDig(String(v ?? ""))); return 
 const ATIVOS = new Set(["NEW", "IN_PROGRESS", "NEGOTIATING", "VISIT_SCHEDULED", "VISITA_REALIZADA", "DOCS_REQUESTED", "REACTIVATED"]);
 const LABEL: Record<string, string> = { interesse: "Atendeu com interesse", agendou: "Agendou visita", ligar_depois: "Ligar depois", caixa: "Caixa postal", sem_interesse: "Sem interesse" };
 const TAGS = ["Tem FGTS", "Compõe renda", "Quer 2 dorms", "Nome limpo"];
+const MOTIVOS: NonNullable<LostReason>[] = ["SEM_PERFIL", "NUMERO_ERRADO", "DESISTIU", "RENDA_FORA_FAIXA", "JA_COMPROU", "JA_TEM_IMOVEL", "JA_USOU_PROGRAMA", "RESTRICAO_CPF", "FOI_CONCORRENTE", "LOCALIZACAO", "SEM_RETORNO", "CLIENTE_BLOQUEOU"];
+const ETAPA: Record<string, string> = { NEW: "Novo", IN_PROGRESS: "Tentando contato", NEGOTIATING: "Conversando", VISIT_SCHEDULED: "Visita marcada", VISITA_REALIZADA: "Visitou", DOCS_REQUESTED: "Documentos", REACTIVATED: "Reativado" };
+const haQuanto = (iso?: string | null) => { if (!iso) return "—"; const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000)); return m < 60 ? `há ${m} min` : m < 1440 ? `há ${Math.round(m / 60)}h` : `há ${Math.round(m / 1440)} dias`; };
+const quando = (dias: number, h: number) => { const d = new Date(); d.setDate(d.getDate() + dias); d.setHours(h, 0, 0, 0); return d; };
+const sabado10 = () => { const d = new Date(); const add = (6 - d.getDay() + 7) % 7 || 7; d.setDate(d.getDate() + add); d.setHours(10, 0, 0, 0); return d; };
+const opcoesRetorno = () => [
+  { t: "Hoje 18h", d: quando(0, 18) }, { t: "Amanhã 10h", d: quando(1, 10) }, { t: "Amanhã 18h", d: quando(1, 18) }, { t: "Sábado 10h", d: sabado10() },
+].filter((o) => o.d.getTime() > Date.now() + 15 * 60000);
 
 function roteiro(l?: Lead | null): string {
   if (!l) return "Confirme com quem fala, descubra renda e tipo de trabalho pra achar a faixa do MCMV e já convide pra uma visita.";
@@ -39,6 +48,8 @@ function roteiro(l?: Lead | null): string {
 function useTemaClaro() {
   const ler = () => {
     if (typeof document === "undefined") return false;
+    const mesa = document.querySelector(".mesa");
+    if (mesa) return mesa.classList.contains("claro");
     const pc = document.querySelector(".pc");
     if (pc) return pc.classList.contains("claro");
     return !document.documentElement.classList.contains("dark");
@@ -48,7 +59,7 @@ function useTemaClaro() {
     const upd = () => setClaro(ler());
     const mo = new MutationObserver(upd);
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
-    const pc = document.querySelector(".pc"); if (pc) mo.observe(pc, { attributes: true, attributeFilter: ["class"] });
+    const pc = document.querySelector(".mesa") || document.querySelector(".pc"); if (pc) mo.observe(pc, { attributes: true, attributeFilter: ["class"] });
     return () => mo.disconnect();
   }, []);
   return claro;
@@ -110,7 +121,7 @@ function GateLiberacao({ uid, managerId, nome }: { uid?: string; managerId?: str
   );
 }
 
-type Fase = "idle" | "discando" | "conectado" | "desfecho" | "vitoria" | "carregar";
+type Fase = "idle" | "previa" | "discando" | "conectado" | "desfecho" | "vitoria" | "carregar";
 
 function Dialer({ fila, uid, config, poolMembro, brokerNome, licencaPropria }: { fila: Lead[]; uid: string; config: SipConfig | null; poolMembro?: boolean; brokerNome?: string | null; licencaPropria?: boolean }) {
   // Pool member: a credencial SIP vem de uma LINHA emprestada pelo porteiro (não do ramal fixo).
@@ -151,6 +162,9 @@ function Dialer({ fila, uid, config, poolMembro, brokerNome, licencaPropria }: {
   const [subindo, setSubindo] = useState(false);
   const [csvBusy, setCsvBusy] = useState(false);
   const [csvResult, setCsvResult] = useState<{ inseridos: number; rejeitados: any[] } | null>(null);
+  const [previa, setPrevia] = useState<Lead | null>(null);       // próximo cliente (sem nome: o discador é às cegas)
+  const [previaN, setPreviaN] = useState(0);
+  const [passo2, setPasso2] = useState<null | "ligar_depois" | "sem_interesse">(null);
 
   const sessaoRef = useRef(false);
   const feitos = useRef<Set<string>>(new Set()).current;
@@ -167,6 +181,25 @@ function Dialer({ fila, uid, config, poolMembro, brokerNome, licencaPropria }: {
   const poolAtualRef = useRef(poolAtual); poolAtualRef.current = poolAtual;
   const poolBatch = useRef<any[]>([]);
   const waveRef = useRef<HTMLDivElement>(null);
+  const atualRef = useRef<Lead | null>(null); atualRef.current = atual;
+  const previaTimer = useRef<number | null>(null);
+  const detRef = useRef<ReturnType<typeof ouvirCaixa> | null>(null);
+
+  // detector de caixa postal (modo silencioso): grava o palpite × o que o corretor marcou, para medir o acerto
+  function registrarDetector(desfecho: string, dur: number, leadId?: string | null) {
+    const d = detRef.current; detRef.current = null;
+    if (!d) return;
+    try {
+      const r = d.parar();
+      supabase.from("discador_amd" as any).insert({ lead_id: leadId || null, palpite: r.palpite, ms: r.ms, voz_ms: r.voz_ms, desfecho, duracao: dur, detalhe: r.detalhe } as any).then(() => {}, () => {});
+    } catch { /* nunca atrapalha a ligação */ }
+  }
+  // toda ligação entra no histórico do lead, mesmo sem atender
+  function registrarSemAtender(lead: Lead | null, texto: string) {
+    if (!lead) return;
+    registerContactAttempt(lead.id).catch(() => {});
+    supabase.from("lead_notes").insert({ lead_id: lead.id, content: `📞 Ligação · ${texto}` }).then(() => {}, () => {});
+  }
 
   useEffect(() => { supabase.rpc("discador_pool_qtde").then(({ data }) => setPoolQtde(typeof data === "number" ? data : null)).catch(() => {}); }, []);
   useEffect(() => { supabase.rpc("discador_pool_bairros").then(({ data }) => setBairros(Array.isArray(data) ? (data as any) : [])).catch(() => {}); }, []);
@@ -182,7 +215,7 @@ function Dialer({ fila, uid, config, poolMembro, brokerNome, licencaPropria }: {
   const taxa = stats.discadas ? Math.round((stats.atenderam / stats.discadas) * 100) : 0;
 
   function pararPulo() { if (pulaTimer.current) { clearInterval(pulaTimer.current); pulaTimer.current = null; } }
-  function limparTimers() { if (ringTimer.current) { clearTimeout(ringTimer.current); ringTimer.current = null; } if (secTimer.current) { clearInterval(secTimer.current); secTimer.current = null; } pararPulo(); setPula(0); }
+  function limparTimers() { if (previaTimer.current) { clearInterval(previaTimer.current); previaTimer.current = null; } if (ringTimer.current) { clearTimeout(ringTimer.current); ringTimer.current = null; } if (secTimer.current) { clearInterval(secTimer.current); secTimer.current = null; } pararPulo(); setPula(0); }
   function cronometro() { setSeconds(0); secTimer.current = window.setInterval(() => setSeconds((s) => s + 1), 1000); }
 
   // Arma o pulo automático de 25s: SEMPRE avança no fim, a menos que o corretor
@@ -229,6 +262,7 @@ function Dialer({ fila, uid, config, poolMembro, brokerNome, licencaPropria }: {
     setFase("discando");
     setStats((p) => ({ ...p, discadas: p.discadas + 1 }));
     engine.call({ id: a.id, nome: a.nome, telefone: a.telefone }, { onStatus });
+    try { detRef.current?.parar(); detRef.current = ouvirCaixa((engine as any).audioRemoto?.() || null); } catch { detRef.current = null; }
     supabase.rpc("discador_log_discagem", { p_telefone: a.telefone }).catch(() => {});   // registra a discagem (prova real no banco)
     armarPulo();
   }
@@ -238,7 +272,7 @@ function Dialer({ fila, uid, config, poolMembro, brokerNome, licencaPropria }: {
     if (fonteRef.current === "meus") {
       const prox = fila.find((l) => !feitos.has(l.id));
       if (!prox) { sessaoRef.current = false; limparTimers(); setAtual(null); setPoolAtual(null); setAvulso(null); setFase("vitoria"); return; }
-      discarAlvo({ id: prox.id, nome: prox.name, telefone: prox.phone }, prox);
+      mostrarPrevia(prox);
     } else {
       if (!poolBatch.current.length) {
         try { const { data } = await supabase.rpc("discador_pool_proximos", { p_limit: 40, p_bairro: bairroRef.current || null }); poolBatch.current = (data as any[]) || []; } catch { poolBatch.current = []; }
@@ -249,12 +283,32 @@ function Dialer({ fila, uid, config, poolMembro, brokerNome, licencaPropria }: {
     }
   }
 
+  // 3 s antes de ligar: mostra o contexto do próximo SEM o nome (às cegas). Espaço liga já, P pausa.
+  function mostrarPrevia(prox: Lead) {
+    if (previaTimer.current) clearInterval(previaTimer.current);
+    setAtual(null); setPoolAtual(null); setAvulso(null);
+    setPrevia(prox); setPreviaN(3); setFase("previa");
+    let n = 3;
+    previaTimer.current = window.setInterval(() => {
+      n -= 1; setPreviaN(n);
+      if (n <= 0) { if (previaTimer.current) clearInterval(previaTimer.current); previaTimer.current = null; ligarPrevia(prox); }
+    }, 1000);
+  }
+  function ligarPrevia(prox?: Lead | null) {
+    const l = prox || previa; if (!l || !sessaoRef.current) return;
+    if (previaTimer.current) { clearInterval(previaTimer.current); previaTimer.current = null; }
+    setPrevia(null);
+    discarAlvo({ id: l.id, nome: l.name, telefone: l.phone }, l);
+  }
+
   async function pularSemResposta() {
     avancandoRef.current = true;
     limparTimers();
     setSubFase("pulando");   // flash visível "Ninguém atendeu — próxima" antes de rediscar
     const pa = poolAtualRef.current;
     if (fonteRef.current === "pool" && pa) supabase.rpc("discador_ligou", { p_id: pa.id, p_resultado: "nao_atendeu", p_duracao: 0 }).catch(() => {});
+    registrarDetector("nao_atendeu", 0, atualRef.current?.id);
+    registrarSemAtender(atualRef.current, "não atendeu (tocou até cair)");
     // hangup num toque (chamada não atendida) às vezes não resolve e travava o avanço.
     // Corre com um teto de 1,5s: desliga se der, mas segue pro próximo de qualquer jeito.
     await Promise.race([engine.hangup().catch(() => {}), new Promise((r) => setTimeout(r, 1500))]);
@@ -404,14 +458,18 @@ function Dialer({ fila, uid, config, poolMembro, brokerNome, licencaPropria }: {
     try { await engine.registrar(); } catch { /* registra ANTES de discar: 1ª ligação já sai pronta */ }
     proximo();
   }
-  function encerrar() { sessaoRef.current = false; limparTimers(); pararEspera(); setAguardando(false); engine.hangup().catch(() => {}); poolBatch.current = []; setFase("idle"); setAtual(null); setAvulso(null); setPoolAtual(null); if (poolMembro) soltarLinha(); }
+  function encerrar() { if (detRef.current) registrarDetector("parou", seconds, atualRef.current?.id); setPrevia(null); setPasso2(null); sessaoRef.current = false; limparTimers(); pararEspera(); setAguardando(false); engine.hangup().catch(() => {}); poolBatch.current = []; setFase("idle"); setAtual(null); setAvulso(null); setPoolAtual(null); if (poolMembro) soltarLinha(); }
   function toggleMute() { segurar(); const m = !muted; setMuted(m); engine.setMuted(m); }
   function toggleTag(t: string) { setTags((p) => p.includes(t) ? p.filter((x) => x !== t) : [...p, t]); }
 
-  async function marcar(desfecho: string) {
+  async function marcar(desfecho: string, extra: { retorno?: Date; motivo?: NonNullable<LostReason> } = {}) {
     segurar();   // mata o pulo automático antes de registrar o desfecho/avançar
     const lead = atual; const pa = poolAtual; const dur = seconds;
-    const obs = [nota.trim(), tags.join(", ")].filter(Boolean).join(" · ");
+    setPasso2(null);
+    registrarDetector(desfecho, dur, lead?.id);
+    const ret = extra.retorno ? `retorno combinado ${extra.retorno.toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" })} ${String(extra.retorno.getHours()).padStart(2, "0")}h` : "";
+    const mot = extra.motivo ? `motivo: ${LOST_REASON_LABEL[extra.motivo]}` : "";
+    const obs = [ret, mot, nota.trim(), tags.join(", ")].filter(Boolean).join(" · ");
     setFase("discando");
     if (desfecho === "agendou") setStats((p) => ({ ...p, agendadas: p.agendadas + 1 }));
     const sucesso = desfecho === "agendou" || desfecho === "interesse" || desfecho === "ligar_depois";
@@ -420,6 +478,9 @@ function Dialer({ fila, uid, config, poolMembro, brokerNome, licencaPropria }: {
         await registerContactAttempt(lead.id, "Ligação");
         await supabase.from("lead_notes").insert({ lead_id: lead.id, content: `📞 Ligação (${dur}s) · ${LABEL[desfecho] || desfecho}${obs ? " · " + obs : ""}` });
         if (desfecho === "agendou") await updateLeadStatus(lead.id, "VISIT_SCHEDULED");
+        else if (desfecho === "interesse" && ["NEW", "IN_PROGRESS", "REACTIVATED"].includes(String(lead.status))) await setLeadNegotiating(lead.id);
+        else if (desfecho === "ligar_depois" && extra.retorno) await setLeadReturnDate(lead.id, extra.retorno.toISOString());
+        else if (desfecho === "sem_interesse" && extra.motivo) await updateLeadStatus(lead.id, "ABANDONED", null, extra.motivo);
       } catch { /* não trava */ }
     } else if (pa) {
       try {
@@ -489,15 +550,24 @@ function Dialer({ fila, uid, config, poolMembro, brokerNome, licencaPropria }: {
 
   // atalhos de teclado (lê pelos refs pra não ficar stale)
   const apiRef = useRef<any>({});
-  apiRef.current = { desligar, toggleMute, marcar, iniciar: () => setConfirmando(true), proximo, pularSemResposta };
+  // "Ligar depois" e "Sem interesse" de cliente da carteira pedem o 2º passo (quando / motivo)
+  function escolher(d: string) { if (atual && (d === "ligar_depois" || d === "sem_interesse")) setPasso2(d); else marcar(d); }
+  apiRef.current = { desligar, toggleMute, marcar, escolher, passo2, setPasso2, iniciar: () => setConfirmando(true), proximo, pularSemResposta, ligarPrevia: () => ligarPrevia(), encerrar };
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === "TEXTAREA" || tag === "INPUT") return;
       const f = faseRef.current; const a = apiRef.current;
-      if (e.code === "Space") { e.preventDefault(); if (f === "conectado") a.desligar(); else if (f === "idle") a.iniciar(); }
+      if (e.code === "Space") { e.preventDefault(); if (f === "conectado") a.desligar(); else if (f === "idle") a.iniciar(); else if (f === "previa") a.ligarPrevia(); }
+      else if ((e.key === "p" || e.key === "P") && f === "previa") a.encerrar();
       else if ((e.key === "m" || e.key === "M") && f === "conectado") a.toggleMute();
-      else if (f === "desfecho") { const m: Record<string, string> = { "1": "agendou", "2": "interesse", "3": "ligar_depois", "4": "caixa", "5": "sem_interesse" }; if (m[e.key]) a.marcar(m[e.key]); }
+      else if (f === "desfecho") {
+        if (e.key === "Escape") { a.setPasso2(null); return; }
+        if (a.passo2 === "ligar_depois") { const o = opcoesRetorno()[Number(e.key) - 1]; if (o) a.marcar("ligar_depois", { retorno: o.d }); return; }
+        if (a.passo2) return;
+        const m: Record<string, string> = { "1": "agendou", "2": "interesse", "3": "ligar_depois", "4": "caixa", "5": "sem_interesse" };
+        if (m[e.key]) a.escolher(m[e.key]);
+      }
     };
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
@@ -648,6 +718,29 @@ function Dialer({ fila, uid, config, poolMembro, brokerNome, licencaPropria }: {
             </div>
           )}
 
+          {/* PRÉVIA — 3 s antes de ligar: contexto do próximo, sem o nome */}
+          {fase === "previa" && previa && (
+            <div className="disc-stage">
+              <div>
+                <div className="disc-eyebrow">Próxima ligação em <b style={{ color: "var(--ink)" }}>{previaN}s</b></div>
+                <h2 className="disc-h2" style={{ marginTop: 6 }}>Prepare-se</h2>
+                <p className="disc-lead" style={{ marginTop: 8 }}>O nome aparece quando a pessoa atender.</p>
+              </div>
+              <div className="disc-ficha" style={{ width: "100%", maxWidth: 560 }}>
+                <div className="disc-fcard"><span>Etapa</span><b>{ETAPA[String(previa.status)] || "—"}</b></div>
+                <div className="disc-fcard"><span>Veio de</span><b className="cy">{(previa as any).campanha_nome || "—"}</b></div>
+                <div className="disc-fcard"><span>Tentativas antes</span><b>{(previa as any).contact_attempts || 0}</b></div>
+                <div className="disc-fcard"><span>Último contato</span><b>{haQuanto((previa as any).last_broker_whatsapp_at || (previa as any).last_interaction_at)}</b></div>
+                {(previa as any).next_action_date && <div className="disc-fcard"><span>Combinado</span><b className="em">retorno {new Date((previa as any).next_action_date).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}</b></div>}
+                <div className="disc-fcard"><span>Região · renda</span><b>{[(previa as any).regiao_interesse, (previa as any).renda_declarada ? fmtRenda((previa as any).renda_declarada) : ""].filter(Boolean).join(" · ") || "—"}</b></div>
+              </div>
+              <div className="disc-ctrls" style={{ gap: 12 }}>
+                <button className="disc-cta" onClick={() => ligarPrevia()}><PhoneOutgoing size={16} /> Ligar agora <kbd style={{ fontSize: 10, opacity: .7 }}>[Espaço]</kbd></button>
+                <button className="disc-ghost danger" onClick={encerrar}><Pause size={16} /> Pausar <kbd style={{ fontSize: 10, opacity: .7 }}>[P]</kbd></button>
+              </div>
+            </div>
+          )}
+
           {/* DISCANDO — às cegas, sem nome, MAS com o progresso bem visível */}
           {fase === "discando" && (
             <div className="disc-stage">
@@ -682,7 +775,7 @@ function Dialer({ fila, uid, config, poolMembro, brokerNome, licencaPropria }: {
                 )}
               </div>
               <div className="disc-ctrls" style={{ gap: 12 }}>
-                {!avulso && <button className="disc-ghost" onClick={() => { avancandoRef.current = true; setSubFase("pulando"); limparTimers(); engine.hangup().catch(() => {}); window.setTimeout(proximo, 250); }}><SkipForward size={16} /> Pular agora</button>}
+                {!avulso && <button className="disc-ghost" onClick={() => { avancandoRef.current = true; setSubFase("pulando"); limparTimers(); registrarDetector("pulou", 0, atualRef.current?.id); registrarSemAtender(atualRef.current, "não atendeu (pulou antes de cair)"); engine.hangup().catch(() => {}); window.setTimeout(proximo, 250); }}><SkipForward size={16} /> Pular agora</button>}
                 <button className="disc-ghost danger" onClick={encerrar}><Square size={16} /> Parar sessão</button>
               </div>
             </div>
@@ -759,17 +852,35 @@ function Dialer({ fila, uid, config, poolMembro, brokerNome, licencaPropria }: {
                   <p className="disc-lead" style={{ marginTop: 6, fontSize: 12 }}>Com interesse, o lead vai pro seu <b style={{ color: "var(--ink)" }}>Atender</b> (origem Ligação).</p>
                 </div>
               )}
+              {passo2 === "ligar_depois" ? (
+                <div style={{ width: "100%" }}>
+                  <p className="disc-lead" style={{ marginBottom: 10 }}>Quando ligar de novo? Entra na sua fila do dia na hora marcada.</p>
+                  <div className="disc-desf">
+                    {opcoesRetorno().map((o, i) => <Chip key={o.t} cls="am" k={String(i + 1)} ic={<Clock size={18} />} t={o.t} d={o.d.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit" })} onClick={() => marcar("ligar_depois", { retorno: o.d })} />)}
+                  </div>
+                  <button className="disc-link" style={{ marginTop: 10 }} onClick={() => setPasso2(null)}>voltar [Esc]</button>
+                </div>
+              ) : passo2 === "sem_interesse" ? (
+                <div style={{ width: "100%" }}>
+                  <p className="disc-lead" style={{ marginBottom: 10 }}>Por que não tem interesse? O lead sai da sua fila com esse motivo.</p>
+                  <div className="disc-pills" style={{ flexWrap: "wrap", justifyContent: "center", gap: 8 }}>
+                    {MOTIVOS.map((m) => <button key={m} className="disc-spill" onClick={() => marcar("sem_interesse", { motivo: m })}>{LOST_REASON_LABEL[m]}</button>)}
+                  </div>
+                  <button className="disc-link" style={{ marginTop: 10 }} onClick={() => setPasso2(null)}>voltar [Esc]</button>
+                </div>
+              ) : (
               <div className="disc-desf" style={{ width: "100%" }}>
                 <Chip cls="ok" k="1" ic={<CalendarCheck size={18} />} t="Agendou visita 🎉" d="Visita confirmada no plantão" onClick={() => marcar("agendou")} />
                 <Chip cls="cy" k="2" ic={<ThumbsUp size={18} />} t="Atendeu com interesse" d="Pediu simulação ou retorno" onClick={() => marcar("interesse")} />
-                <Chip cls="am" k="3" ic={<Clock size={18} />} t="Ligar depois" d="Pediu pra retornar mais tarde" onClick={() => marcar("ligar_depois")} />
+                <Chip cls="am" k="3" ic={<Clock size={18} />} t="Ligar depois" d="Pediu pra retornar mais tarde" onClick={() => escolher("ligar_depois")} />
                 <Chip cls="sl" k="4" ic={<Voicemail size={18} />} t="Caixa postal / sem resposta" d="Tocou até cair ou deu ocupado" onClick={() => marcar("caixa")} />
-                <Chip cls="rose" k="5" ic={<UserX size={18} />} t="Sem interesse" d="Descartar da esteira" onClick={() => marcar("sem_interesse")} />
+                <Chip cls="rose" k="5" ic={<UserX size={18} />} t="Sem interesse" d="Descartar da esteira" onClick={() => escolher("sem_interesse")} />
                 <div className="disc-chip info">
                   <div><div className="tt">Fluxo automático</div><p>Ao marcar, o resultado é salvo e o Comandra liga o próximo sozinho.</p></div>
                   <button className="disc-link" style={{ color: "var(--rose)", textAlign: "left", display: "inline-flex", alignItems: "center", gap: 5 }} onClick={encerrar}><Pause size={14} /> Fazer uma pausa</button>
                 </div>
               </div>
+              )}
             </div>
           )}
 
