@@ -111,10 +111,14 @@ export function useDadosEquipe(managerId: string, desde: string) {
     enabled: brokers.length > 0,
     staleTime: 5 * 60_000,
     queryFn: async () => {
-      const { data } = await supabase.from("junix_vendas" as any).select("corretor,data_venda,vgv,fora_do_placar").gte("data_venda", desde);
+      // 29/12: venda ligada pelo cadastro (junix_vendas.broker_id); o nome fica só de reserva p/ linha sem ligação
+      const { data } = await supabase.from("junix_vendas" as any).select("corretor,data_venda,vgv,fora_do_placar,broker_id,ativo").eq("ativo", true).gte("data_venda", desde);
+      const porId = new Map(brokers.map((b) => [b.id, chaveNome(b.first_name)]));
       const chaves = new Set(brokers.map((b) => chaveNome(b.first_name)));
-      return ((data ?? []) as any[]).filter((v) => !v.fora_do_placar && chaves.has(chaveNome(String(v.corretor ?? "").split(" ")[0])))
-        .map((v) => ({ dia: String(v.data_venda).slice(0, 10), vgv: Number(v.vgv) || 0, corretor: chaveNome(String(v.corretor ?? "").split(" ")[0]) }));
+      return ((data ?? []) as any[])
+        .filter((v) => !v.fora_do_placar && (v.broker_id ? porId.has(v.broker_id) : chaves.has(chaveNome(String(v.corretor ?? "").split(" ")[0]))))
+        .map((v) => ({ dia: String(v.data_venda).slice(0, 10), vgv: Number(v.vgv) || 0,
+          corretor: v.broker_id ? porId.get(v.broker_id)! : chaveNome(String(v.corretor ?? "").split(" ")[0]) }));
     },
   });
 

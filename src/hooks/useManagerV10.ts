@@ -98,7 +98,7 @@ export function useManagerV10(managerId: string | undefined) {
           .eq("id", managerId!).maybeSingle(),
         supabase.from("profiles")
           .select("id, first_name, last_name, phone, bot_instance_id, lead_assignment_enabled, last_seen_at")
-          .eq("manager_id", managerId!).eq("role", "BROKER"),
+          .eq("manager_id", managerId!).eq("role", "BROKER").eq("is_active", true),
         supabase.from("system_settings")
           .select("key, value")
           .in("key", ["manager_ticket_medio", "manager_pct_corretor", "manager_pct_gerente"]),

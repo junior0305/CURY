@@ -23,7 +23,7 @@ type Cor = {
   gerente_id: string | null; gerente: string | null; super_id: string | null; super: string | null;
   dias_casa: number; plantao: number; visitas: number; pastas: number; ult_ativ: string;
 };
-type Venda = { corretor: string | null; qtd: number | null; vgv: number | null; data_venda: string | null };
+type Venda = { corretor: string | null; qtd: number | null; vgv: number | null; data_venda: string | null; broker_id?: string | null };
 
 const SUMIU = 20, CHURN_D = 60;
 
@@ -76,7 +76,7 @@ export default function BiPessoas({ managerId }: { managerId?: string }) {
     queryKey: ["biPessoasVendas"],
     queryFn: async () => {
       const desde = isoAgo(120);
-      const { data, error } = await supabase.from("junix_vendas" as any).select("corretor, qtd, vgv, data_venda").eq("ativo", true).gte("data_venda", desde);
+      const { data, error } = await supabase.from("junix_vendas" as any).select("corretor, qtd, vgv, data_venda, broker_id").eq("ativo", true).gte("data_venda", desde);
       if (error) throw error;
       return (data || []) as Venda[];
     },
@@ -85,7 +85,7 @@ export default function BiPessoas({ managerId }: { managerId?: string }) {
   const vendaDe = useMemo(() => {
     const m = new Map<string, { qtd: number; vgv: number; primeira: string | null; tem: boolean }>();
     for (const v of vendas) {
-      const kk = chaveNome(v.corretor || ""); if (!kk) continue;
+      const kk = v.broker_id ? "id:" + v.broker_id : chaveNome(v.corretor || ""); if (!kk) continue;
       let x = m.get(kk); if (!x) { x = { qtd: 0, vgv: 0, primeira: null, tem: true }; m.set(kk, x); }
       if (v.data_venda && (!x.primeira || v.data_venda < x.primeira)) x.primeira = v.data_venda;
       if (v.data_venda && v.data_venda >= de && v.data_venda <= ate) { x.qtd += Number(v.qtd || 1); x.vgv += Number(v.vgv || 0); }
@@ -94,7 +94,7 @@ export default function BiPessoas({ managerId }: { managerId?: string }) {
   }, [vendas, de, ate]);
 
   const cors = useMemo(() => (data?.corretores || []).map((c) => {
-    const vd = vendaDe.get(chaveNome(c.nome || "")) || { qtd: 0, vgv: 0, primeira: null, tem: false };
+    const vd = vendaDe.get("id:" + c.id) || vendaDe.get(chaveNome(c.nome || "")) || { qtd: 0, vgv: 0, primeira: null, tem: false };
     const atividade = (c.plantao || 0) + (c.visitas || 0) + (c.pastas || 0) + vd.qtd;
     const diasSemAtiv = c.ult_ativ && c.ult_ativ > "2000-01-01" ? diasEntre(c.ult_ativ, isoHoje()) : 9999;
     const novo = c.ativo && c.entrou;

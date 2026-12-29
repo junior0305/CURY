@@ -206,7 +206,9 @@ export default function BiTab({ scope, managerId }: { scope: "gerente" | "super"
       const { data: vis } = await supabase.from("c2s_checkins" as any).select("corretor, visit_type")
         .eq("diretor", DIRETORIA_C2S).gte("created_at", desde + "T03:00:00Z").lt("created_at", new Date(Date.parse(rng.ate + "T03:00:00Z") + 864e5).toISOString());
       const visitasRows = (vis || []) as any[];
-      const { data: pastas } = await supabase.from("junix_pastas" as any).select("etapa, etapa_ordem");
+      const { data: pastasTodas } = await supabase.from("junix_pastas" as any).select("etapa, etapa_ordem, dias, status_texto");
+      // 29/12: fora as paradas há 60+ dias e as reprovadas/canceladas (regra de lerPastas)
+      const pastas = ((pastasTodas || []) as any[]).filter((x) => (x.dias ?? 0) < 60 && !/reprov|cancel/i.test(`${x.status_texto || ""} ${x.etapa || ""}`));
       // gerente que bate check-in no proprio nome (ex.: "JAGUAR" na equipe do Jaguar) nao conta como corretor
       const nomeGer = (g: string) => (g || "").replace(/^ger[eê]n(te|cia)\s+/i, "").trim().toUpperCase();
       const soCorretores = plantao.filter((r: any) => (r.corretor || "").trim() && (r.corretor || "").trim().toUpperCase() !== nomeGer(r.gerente));
