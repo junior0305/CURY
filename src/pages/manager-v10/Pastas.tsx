@@ -15,6 +15,7 @@ import "@/styles/pastas-kanban.css";
 import AvisoJunix from "@/components/manager-v10/AvisoJunix";
 import { enviarPeloMeuChip } from "@/hooks/useCobrarPessoa";
 import FechamentoAcelerador from "@/components/fechamento/FechamentoAcelerador";
+import BoletosAtrasados from "@/components/vendas/BoletosAtrasados";
 
 const ini = (s: string) => s.trim().slice(0, 2).toUpperCase();
 
@@ -212,6 +213,7 @@ export default function Pastas() {
         <FechamentoAcelerador podeSubir={role === "ADMIN" || role === "DIRECTOR"} />
 
         <AvisoJunix />
+        <BoletosAtrasados como={userId} />
         <label style={{ display: "inline-flex", gap: 8, alignItems: "center", margin: "0 0 12px", fontSize: 13.5, cursor: "pointer" }}>
           <input type="checkbox" checked={soMes} onChange={(e) => setSoMes(e.target.checked)} />
           Só pastas cadastradas neste mês {soMes ? `(${listaFiltrada.length})` : ""}

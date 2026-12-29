@@ -29,6 +29,7 @@ import "@/styles/diretoria.css";
 import Configuracoes from "@/components/config/Configuracoes";
 import { usePeriodo, diaSP as diaHojeSP } from "@/hooks/usePeriodo";
 import { enviarPeloMeuChip } from "@/hooks/useCobrarPessoa";
+import BoletosAtrasados from "@/components/vendas/BoletosAtrasados";
 
 type Aba = "hoje" | "equipes" | "leads" | "pastas" | "bi" | "estrategia" | "config";
 const ABAS: [Aba, string][] = [["hoje", "Hoje"], ["equipes", "Equipes"], ["leads", "Leads e investimento"], ["pastas", "Pastas"], ["bi", "B.I."], ["estrategia", "Estratégia"], ["config", "Configurar"]];
@@ -196,6 +197,7 @@ export default function Diretoria() {
             {aba === "leads" && <AnunciosSaude diretorId={diretorId!} supers={supers} />}
             {aba === "leads" && <Leads dias={dias} deP={periodo.de} supers={supers} linhasDoSuper={linhasDoSuper} total={totalEmpresa} aberto={aberto} tog={tog} abrirPainel={abrirPainel} carregandoCons={carregandoCons} />}
             {aba === "pastas" && <>
+              <BoletosAtrasados />
               <FechamentoAcelerador onIndisponivel={() => setFechOff(true)} />
               {fechOff ? (
                 // Sem o motor de Fechamento (planoego): o painel do sistema de vendas é o principal — mostra direto, sem acordeão.

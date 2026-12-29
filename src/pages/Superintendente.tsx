@@ -49,6 +49,7 @@ import PaginasAtivar from "@/components/leads/PaginasAtivar";
 import TelaSuper from "@/components/super2/Tela";
 import Tropa from "@/components/super2/Tropa";
 import PainelGeral from "@/components/super2/PainelGeral";
+import BoletosAtrasados from "@/components/vendas/BoletosAtrasados";
 import { useDiretorId, useDiretoria } from "@/hooks/useDiretoria";
 
 const PERIODOS: [number, string][] = [[1, "Hoje"], [7, "Semana"], [30, "Mês"]];
@@ -151,7 +152,7 @@ export default function Superintendente() {
             abaInicial={subGuerra}
           />
         ) : aba === "pastas" && superId ? (
-          <PastasDoSuper superId={superId} />
+          <><BoletosAtrasados como={verComo ?? undefined} /><PastasDoSuper superId={superId} /></>
         ) : aba === "leads" && superId ? (
           <>
             <PaginasAtivar como={verComo ?? superId} />
